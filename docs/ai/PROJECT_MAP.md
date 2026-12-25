@@ -58,9 +58,10 @@
 │   │   ├── hooks/
 │   │   │   └── useOfflineImage.ts      # Offline-first IndexedDB blob URL hook
 │   │   └── components/
-│   │       ├── HomeView.tsx            # 50-category Colouring Book shelf, search, Save Offline, Android App & Legal links
+│   │       ├── HomeView.tsx            # 8-category Colouring Book shelf, search, Save Offline, Android App & Legal links
 │   │       ├── ColouringWorkspace.tsx  # Responsive portrait/landscape studio, stylus/palm rejection, Peek card
-│   │       └── LegalModal.tsx          # Privacy/Kids Safety, Terms/Liability, Data Collection Disclosure
+│   │       ├── CookieConsentModal.tsx  # Animated parent-only Cookie & Offline Storage consent popup
+│   │       └── LegalModal.tsx          # Production Privacy/Kids Safety, Terms/Liability, Cookies & Data Disclosure
 │   └── e2e/
 │       └── app.spec.ts                 # Playwright cross-resolution, stylus, legal & offline tests
 └── docs/
