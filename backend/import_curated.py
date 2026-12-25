@@ -1,12 +1,12 @@
 """
-Imports clean, studio-quality curated colouring illustrations from /root/data/curated/<category>/*.png
+Imports clean, studio-quality curated colouring illustrations from /root/data/curated/<category>/*.png|jpg
 into SnugPaint's immutable asset store and atomic data/catalog.json.
-Removes all old repetitive geometric drawings cleanly.
+Enforces strict global SHA-256 & slug uniqueness so every drawing belongs to ONE category only.
 """
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.catalog import save_catalog, slugify
+from app.catalog import load_catalog, save_catalog, slugify
 from app.config import ASSETS_DIR, DATA_DIR
 from app.processor import process_line_art_bytes
 
@@ -22,11 +22,34 @@ CATEGORY_META = {
     "magic-castles": ("Magic Castles", "#9333EA", "🏰", 7),
     "vehicles-trains": ("Vehicles & Trains", "#EF4444", "🚂", 8),
     "unicorns-fairies": ("Unicorns & Fairies", "#EC4899", "🦄", 9),
+    "jungle-safari": ("Jungle Safari", "#65A30D", "🦁", 10),
+    "forest-woodland": ("Forest Friends", "#059669", "🦊", 11),
+    "arctic-animals": ("Arctic Animals", "#0EA5E9", "🐧", 12),
+    "butterflies-bugs": ("Butterflies & Bugs", "#D946EF", "🦋", 13),
+    "birds-owls": ("Birds & Owls", "#8B5CF6", "🦉", 14),
+    "bunnies-rabbits": ("Bunnies & Rabbits", "#F472B6", "🐰", 15),
+    "teddy-bears": ("Teddy Bears", "#B45309", "🧸", 16),
+    "mermaids-shells": ("Mermaids & Shells", "#06B6D4", "🧜", 17),
+    "friendly-dragons": ("Friendly Dragons", "#10B981", "🐉", 18),
+    "queens-crowns": ("Queens & Crowns", "#DB2777", "👑", 19),
+    "wizards-magic": ("Wizards & Magic", "#7C3AED", "🧙", 20),
+    "robots-gears": ("Friendly Robots", "#6366F1", "🤖", 21),
+    "construction-trucks": ("Big Diggers", "#EAB308", "🚜", 22),
+    "airplanes-sky": ("Planes & Sky", "#0284C7", "✈️", 23),
+    "boats-ships": ("Boats & Ships", "#2563EB", "⛵", 24),
+    "yummy-treats": ("Yummy Treats", "#F43F5E", "🧁", 25),
+    "fruits-berries": ("Fruits & Berries", "#EF4444", "🍓", 26),
+    "flowers-garden": ("Flowers & Garden", "#EC4899", "🌸", 27),
+    "cosy-villages": ("Cosy Villages", "#10B981", "🏡", 28),
+    "weather-rainbows": ("Rainbows & Sky", "#38BDF8", "🌈", 29),
+    "music-toys": ("Music & Toys", "#F97316", "🥁", 30),
 }
 
 
 def clean_and_import() -> tuple[int, int]:
-    # Wipe old repetitive geometric assets
+    prev_cat = load_catalog()
+    next_version = int(prev_cat.get("catalogVersion", 1)) + 1
+
     for f in ASSETS_DIR.glob("*"):
         if f.is_file():
             f.unlink()
@@ -102,7 +125,7 @@ def clean_and_import() -> tuple[int, int]:
     books.sort(key=lambda b: b["order"])
     catalog = {
         "schemaVersion": 1,
-        "catalogVersion": 5,
+        "catalogVersion": next_version,
         "updatedAt": now,
         "books": books,
         "pages": pages,

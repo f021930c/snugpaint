@@ -26,7 +26,8 @@
 │   │   ├── processor.py                # Adaptive line-art normalization (PNG/PDF) + SHA-256 hashing
 │   │   ├── catalog.py                  # Atomic catalog.json management & soft-withdraw
 │   │   └── watcher.py                  # Background data/inbox/ watchdog importer
-│   ├── import_curated.py               # Imports Nano Banana 3 studio illustrations from data/curated/<category>/*.jpg|png
+│   ├── generate_cf_flux.py             # Free Cloudflare Workers AI (FLUX.2-klein-4b) 30-category studio batch generator
+│   ├── import_curated.py               # Imports studio illustrations from data/curated/<category>/*.jpg|png (global SHA-256 deduplication)
 │   └── tests/
 │       └── test_api.py                 # Backend pytest suite (isolated temp data dir)
 ├── android/                            # SnugPaint Android TWA / Play Store wrapper (uk.faleiro.snugpaint)

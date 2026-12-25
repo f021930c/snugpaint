@@ -26,7 +26,7 @@ for (const vp of VIEWPORTS) {
 
     const bookCards = page.locator('[data-testid^="book-card-"]');
     await expect(bookCards.first()).toBeVisible();
-    expect(await bookCards.count()).toBeGreaterThanOrEqual(8);
+    expect(await bookCards.count()).toBeGreaterThanOrEqual(30);
     await expect(page.getByTestId('open-admin-btn')).toHaveCount(0);
 
     const overflowHome = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -104,7 +104,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.7');
+  expect((await verRes.json()).version).toBe('0.0.9');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);

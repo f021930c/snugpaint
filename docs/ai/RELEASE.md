@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.8` (GitHub Release `v0.0.8` with ultra-lightweight crash-proof signed `SnugPaint-0.0.8.apk` + `SnugPaint-0.0.8.aab`)  
+**Current Version:** `0.0.9` (GitHub Release `v0.0.9` with 30 categories / 76 studio illustrations + `56 KB` signed `SnugPaint-0.0.9.apk` & `.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)
