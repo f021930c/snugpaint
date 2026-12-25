@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  CloudDownload,
   CloudOff,
   Search,
   ShieldCheck,
@@ -12,8 +11,7 @@ import {
 import type { Book, PageItem, SyncState } from '../types';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingPreview } from '../storage/db';
-import { downloadBookOffline } from '../storage/sync';
-import { playBackSound, playCuteClickSound, playDownloadSound } from '../engine/sounds';
+import { playBackSound, playCuteClickSound } from '../engine/sounds';
 
 interface HomeViewProps {
   books: Book[];
@@ -203,7 +201,6 @@ export function HomeView({
   onOpenLegal,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
-  const [dlProgress, setDlProgress] = useState<{ done: number; total: number } | null>(null);
   const [spinning, setSpinning] = useState(false);
 
   useEffect(() => {
@@ -224,14 +221,6 @@ export function HomeView({
     if (!q) return books;
     return books.filter((b) => b.title.toLowerCase().includes(q) || b.id.includes(q));
   }, [books, query]);
-
-  const handleDownloadBook = async () => {
-    if (!bookPages.length || dlProgress) return;
-    setDlProgress({ done: 0, total: bookPages.length });
-    await downloadBookOffline(bookPages, (done, total) => setDlProgress({ done, total }));
-    playDownloadSound();
-    setTimeout(() => setDlProgress(null), 1200);
-  };
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#FFF8F0] safe-top safe-bottom">
@@ -276,33 +265,6 @@ export function HomeView({
         </div>
 
         <div className="flex items-center gap-2">
-          {activeBook && bookPages.length > 0 && (
-            <button
-              type="button"
-              onClick={handleDownloadBook}
-              disabled={Boolean(dlProgress)}
-              aria-label="Save entire book offline"
-              title="Save all pictures in this category for offline play"
-              data-testid="save-offline-btn"
-              className={`animate-snug-gradient group flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-2 text-xs sm:text-sm font-black text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95 ring-2 ring-white/80 disabled:opacity-90 ${
-                dlProgress
-                  ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-500 shadow-teal-500/25'
-                  : 'bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 shadow-fuchsia-500/25'
-              }`}
-            >
-              <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white/25">
-                <CloudDownload
-                  className={`h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 ${
-                    dlProgress ? 'animate-bounce' : 'group-hover:translate-y-0.5 group-hover:scale-110'
-                  }`}
-                />
-              </span>
-              <span className="whitespace-nowrap">
-                {dlProgress ? `Saving ${dlProgress.done}/${dlProgress.total}` : 'Save Offline'}
-              </span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={handleRefreshClick}

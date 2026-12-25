@@ -109,7 +109,60 @@ export async function syncBooks(): Promise<BooksSyncResult> {
 
   const localAfter = await getLocalCatalog();
   const newImagesCount = Math.max(newPagesDelta, downloadedCovers);
+
+  // Silently background-cache all full-res drawings for 100% automatic offline play
+  void backgroundCacheAllDrawings();
+
   return { online: true, addedCount, newImagesCount, books: localAfter.books };
+}
+
+let backgroundCachingActive = false;
+
+/**
+ * Gently downloads & SHA-256 verifies all colouring pages in the background
+ * (skipping anything already cached in IndexedDB) so every drawing works 100% offline automatically.
+ */
+export async function backgroundCacheAllDrawings(): Promise<void> {
+  if (backgroundCachingActive) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  backgroundCachingActive = true;
+  try {
+    const res = await fetch('/api/catalog', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const data = (await res.json()) as { pages?: PageItem[] };
+    const allPages = (data.pages || []).filter((p) => !p.withdrawn);
+    const queue = [...allPages];
+    await Promise.all(
+      Array.from({ length: 3 }, async () => {
+        while (queue.length > 0) {
+          if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+          const page = queue.shift();
+          if (!page) continue;
+          try {
+            const assets: Array<{ url: string; sha256: string; blob: Blob }> = [];
+            if (!(await hasVerifiedAsset(page.thumbUrl, page.thumbSha256))) {
+              assets.push(await fetchVerifiedBlob(page.thumbUrl, page.thumbSha256));
+            }
+            if (!(await hasVerifiedAsset(page.lineArtUrl, page.lineArtSha256))) {
+              assets.push(await fetchVerifiedBlob(page.lineArtUrl, page.lineArtSha256));
+            }
+            if (page.referenceUrl && !(await hasVerifiedAsset(page.referenceUrl, page.referenceSha256))) {
+              assets.push(await fetchVerifiedBlob(page.referenceUrl, page.referenceSha256));
+            }
+            if (assets.length > 0) {
+              await savePageAtomic(page, assets);
+            }
+          } catch {
+            // Retry on next sync
+          }
+        }
+      }),
+    );
+  } catch {
+    // Offline or transient error
+  } finally {
+    backgroundCachingActive = false;
+  }
 }
 
 /**
@@ -139,17 +192,23 @@ export async function syncBookPages(bookId: string): Promise<PageItem[]> {
     await savePageAtomic(page, []);
   }
 
-  // Cache thumbnails in background (batches of 6)
+  // Cache thumbnails & full-res line-art in background (batches of 4) so the category is 100% offline-ready
   const queue = [...serverPages];
   void Promise.all(
-    Array.from({ length: 6 }, async () => {
+    Array.from({ length: 4 }, async () => {
       while (queue.length > 0) {
         const page = queue.shift();
         if (!page) continue;
         try {
+          const assets: Array<{ url: string; sha256: string; blob: Blob }> = [];
           if (!(await hasVerifiedAsset(page.thumbUrl, page.thumbSha256))) {
-            const thumb = await fetchVerifiedBlob(page.thumbUrl, page.thumbSha256);
-            await savePageAtomic(page, [thumb]);
+            assets.push(await fetchVerifiedBlob(page.thumbUrl, page.thumbSha256));
+          }
+          if (!(await hasVerifiedAsset(page.lineArtUrl, page.lineArtSha256))) {
+            assets.push(await fetchVerifiedBlob(page.lineArtUrl, page.lineArtSha256));
+          }
+          if (assets.length > 0) {
+            await savePageAtomic(page, assets);
           }
         } catch {
           // Ignore transient offline error

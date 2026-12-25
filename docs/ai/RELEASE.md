@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.15` (GitHub Release `v0.0.15` with native Android Print & Gallery Save bridge, wordmark header, animated Refresh/Save Offline + centered alert, tactile tool animations & Web Audio sounds, Paint Bucket scroll protection, 225 drawings across 8 categories + signed `SnugPaint-0.0.15.apk` & `.aab`)  
+**Current Version:** `0.0.16` (GitHub Release `v0.0.16` with automatic background offline caching of all drawings on sync/refresh + cleaner category header without Save Offline button + signed `SnugPaint-0.0.16.apk` & `.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)

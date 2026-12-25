@@ -63,7 +63,7 @@
 │   │   ├── hooks/
 │   │   │   └── useOfflineImage.ts      # Offline-first IndexedDB blob URL hook
 │   │   └── components/
-│   │       ├── HomeView.tsx            # 8-category shelf, wordmark logo, animated Refresh + centered alert, search, Save Offline & Legal links
+│   │       ├── HomeView.tsx            # 8-category shelf, wordmark logo, animated Refresh + centered alert, search & Legal links
 │   │       ├── ColouringWorkspace.tsx  # Responsive studio, stylus/palm rejection, tap-only Bucket, animated Trash/Print/Download/Back buttons
 │   │       ├── CuteToolIcons.tsx       # Original Lucide tool icons + hover/click animations (bucket spill, pencil/highlighter/brush curved strokes, eraser rub)
 │   │       ├── RainbowColourPicker.tsx # Touch/stylus-friendly 2D HSV rainbow custom colour picker modal

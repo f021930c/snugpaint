@@ -27,8 +27,7 @@
 ## 3. Home Shelf, Sync & Branding (`frontend/src/components/HomeView.tsx`)
 - **Header & Tagline:** Transparent tightly-cropped horizontal wordmark (`public/logo-wordmark.png`) inside semantic `<h1>` (full SEO title in `alt`), paired with the cute kid-readable tagline **`Tap, Paint & Play!`**.
 - **8 Completely Distinct, Zero-Overlap Categories (225 globally unique studio drawings):** *Animals* (81), *Fantasy & Magic* (35), *Vehicles & Transport* (28), *Nature & Places* (21), *Food & Treats* (16), *Under the Sea* (15), *Space & Robots* (15), *Toys & Music* (14). Enforced globally unique via SHA-256 & slug in `backend/import_curated.py`.
-- **Animated Colourful Refresh Button & Centered Update Alert:** Bold rounded dual-arrow `ChunkyRefreshIcon` visible on phones and desktop; tapping triggers a smooth spin and pops up a cute centered modal alert card (`sync-toast`) reporting how many new pictures were downloaded from the server, "All Sparkly & Up to Date!", or "Offline & Ready!".
-- **Save Offline Button:** One-tap per-book offline download inside each category.
+- **Animated Colourful Refresh Button & Automatic Full-Offline Sync:** Bold rounded dual-arrow `ChunkyRefreshIcon` visible on phones and desktop; tapping triggers a smooth spin, pops up a cute centered modal alert card (`sync-toast`) reporting how many new pictures were downloaded from the server (or up-to-date/offline status), and automatically background-caches all thumbnails & full-res drawings into IndexedDB for 100% offline play (no separate "Save Offline" button needed).
 - **Zero Public Admin UI:** Public `/admin` frontend & backend endpoints were removed; new artwork is ingested strictly server-side (`import_curated.py`, `generate_cf_flux.py`, or `data/inbox/` watcher).
 
 ## 4. Legal, Privacy & Parent-Only Cookie Notice
