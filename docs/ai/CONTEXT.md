@@ -5,6 +5,7 @@
 **Last Updated:** 2026-12-25
 
 ## Vision & Constraints
+- **Brand Name:** **TintaBop** (`uk.faleiro.tintabop` for future Google Play Store TWA) — unique name checked against web/app stores to avoid copyright/trademark conflicts, paired with SEO metadata (`robots.txt`, `sitemap.xml`, Open Graph, JSON-LD `WebApplication`).
 - **Brand Name:** **SnugPaint** (`uk.faleiro.snugpaint` for future Google Play Store TWA) — unique name checked against web/app stores to avoid copyright/trademark conflicts, paired with SEO metadata (`robots.txt`, `sitemap.xml`, Open Graph, JSON-LD `WebApplication`).
 - **Product:** Kids Colouring App for ages **3 to 7**.
 - **Monetization:** 100% **ad-free** and **cost-free** (no trackers, no popups, no in-app purchases, no accidental external links).

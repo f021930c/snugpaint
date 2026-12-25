@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.19` (GitHub Release `v0.0.19` with unified SnugPaint swirl emblem across Android launcher/round/Play Store icons, multi-res favicons, and Browser Save / PWA Home Screen icons + signed `SnugPaint-0.0.19.apk` & `.aab`)  
+**Current Version:** `0.0.20` (GitHub Release `v0.0.20` with fixed Android 8–16 Adaptive Icon `mipmap-anydpi-v26` + `ic_maskable.png` using the SnugPaint swirl emblem only, zero text + signed `SnugPaint-0.0.20.apk` & `.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)
