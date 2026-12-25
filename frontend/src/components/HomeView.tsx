@@ -207,9 +207,11 @@ export function HomeView({
               <ArrowLeft className="h-7 w-7" />
             </button>
           ) : (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-pink-500 text-2xl shadow">
-              🎨
-            </div>
+            <img
+              src="/icon-192.png"
+              alt="SnugPaint"
+              className="h-11 w-11 shrink-0 rounded-2xl shadow object-cover"
+            />
           )}
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-black text-slate-800 truncate">

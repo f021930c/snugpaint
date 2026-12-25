@@ -26,17 +26,17 @@ for (const vp of VIEWPORTS) {
 
     const bookCards = page.locator('[data-testid^="book-card-"]');
     await expect(bookCards.first()).toBeVisible();
-    expect(await bookCards.count()).toBeGreaterThanOrEqual(30);
+    expect(await bookCards.count()).toBe(9);
     await expect(page.getByTestId('open-admin-btn')).toHaveCount(0);
 
     const overflowHome = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(overflowHome).toBe(false);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `home-${vp.name}.png`) });
 
-    // Open Farm Animals category and verify SEO URL + title
-    await page.getByTestId('book-card-farm-animals').click();
-    await expect(page).toHaveURL(/\/category\/farm-animals$/);
-    await expect(page).toHaveTitle(/Farm Animals Colouring Pages.*SnugPaint/);
+    // Open Animals category and verify SEO URL + title
+    await page.getByTestId('book-card-animals').click();
+    await expect(page).toHaveURL(/\/category\/animals$/);
+    await expect(page).toHaveTitle(/Animals Colouring Pages.*SnugPaint/);
 
     // Open a drawing, do NOT colour it, go back -> must NOT be marked Coloured!
     const uncolouredCard = page.getByTestId('page-card-fluffy-lamb');
@@ -44,7 +44,7 @@ for (const vp of VIEWPORTS) {
     await uncolouredCard.click();
     await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
     await page.getByTestId('workspace-back-btn').click();
-    await expect(page).toHaveURL(/\/category\/farm-animals$/);
+    await expect(page).toHaveURL(/\/category\/animals$/);
     await expect(page.getByTestId('page-card-fluffy-lamb')).toHaveAttribute('data-coloured', 'false');
     await expect(page.getByTestId('coloured-badge-fluffy-lamb')).toHaveCount(0);
 
@@ -53,7 +53,7 @@ for (const vp of VIEWPORTS) {
     await expect(pageCard).toBeVisible();
     await pageCard.click();
 
-    await expect(page).toHaveURL(/\/category\/farm-animals\/happy-piglet$/);
+    await expect(page).toHaveURL(/\/category\/animals\/happy-piglet$/);
     await expect(page).toHaveTitle(/Happy Piglet.*SnugPaint/);
 
     const canvas = page.getByTestId('color-canvas');
@@ -89,7 +89,7 @@ for (const vp of VIEWPORTS) {
 
     // Return to category and verify the COLOURED THUMBNAIL is shown
     await page.getByTestId('workspace-back-btn').click();
-    await expect(page).toHaveURL(/\/category\/farm-animals$/);
+    await expect(page).toHaveURL(/\/category\/animals$/);
     await expect(page.getByTestId('page-card-happy-piglet')).toHaveAttribute('data-coloured', 'true', { timeout: 10_000 });
     await expect(page.getByTestId('coloured-badge-happy-piglet')).toBeVisible();
 
@@ -104,20 +104,20 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.10');
+  expect((await verRes.json()).version).toBe('0.0.11');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);
   const smText = await sm.text();
-  expect(smText).toContain('https://colouring.faleiro.uk/category/farm-animals');
-  expect(smText).toContain('https://colouring.faleiro.uk/category/farm-animals/happy-piglet');
+  expect(smText).toContain('https://colouring.faleiro.uk/category/animals');
+  expect(smText).toContain('https://colouring.faleiro.uk/category/animals/happy-piglet');
 
-  const catHtml = await (await request.get('/category/farm-animals')).text();
-  expect(catHtml).toContain('Farm Animals Colouring Pages');
+  const catHtml = await (await request.get('/category/animals')).text();
+  expect(catHtml).toContain('Animals Colouring Pages');
   expect(catHtml).toContain('BreadcrumbList');
 
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto('/category/farm-animals/happy-piglet', { waitUntil: 'networkidle' });
+  await page.goto('/category/animals/happy-piglet', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('color-canvas')).toBeVisible();
   await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
 
