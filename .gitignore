@@ -23,16 +23,10 @@ data/processed/
 data/catalog.json
 data/snugpaint.apk
 
-# Android build artifacts (keep android/twa-manifest.json and android/build-apk.sh in git)
+# Android build artifacts (keep android/ source & scripts tracked in git)
 android/.gradle/
 android/build/
-android/app/
-android/gradle/
-android/gradlew
-android/gradlew.bat
-android/build.gradle
-android/settings.gradle
-android/gradle.properties
+android/app/build/
 android/local.properties
 android/*.apk
 android/*.aab

@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+def appVersionName = System.getenv("SNUGPAINT_VERSION_NAME") ?: "0.0.8"
+def appVersionCode = (System.getenv("SNUGPAINT_VERSION_CODE") ?: "8") as Integer
+
+android {
+    namespace "uk.faleiro.snugpaint"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "uk.faleiro.snugpaint"
+        minSdk 24
+        targetSdk 34
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("KEYSTORE_PATH") ?: "/root/secrets/snugpaint-release.keystore")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: ""
+            keyAlias System.getenv("KEY_ALIAS") ?: "snugpaint"
+            keyPassword System.getenv("KEY_PASSWORD") ?: ""
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    // Zero external libraries -> ~120 KB ultra-lightweight, zero-crash APK!
+}

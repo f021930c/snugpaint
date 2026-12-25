@@ -1,0 +1,1 @@
+-keep class uk.faleiro.snugpaint.MainActivity { *; }

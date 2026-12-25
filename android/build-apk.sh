@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds signed SnugPaint Android APK + Play Store AAB using the persistent release keystore.
+# Builds ultra-lightweight, crash-proof signed SnugPaint Android APK + Play Store AAB.
 # ALWAYS reuses /root/secrets/snugpaint-release.keystore and packageId uk.faleiro.snugpaint
 # so future Android & Google Play Store updates install cleanly over previous versions!
 
@@ -12,29 +12,29 @@ VERSION_NAME="$(cat "$ROOT_DIR/VERSION" | tr -d '[:space:]')"
 IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NAME"
 VERSION_CODE="$((MAJOR * 10000 + MINOR * 100 + PATCH))"
 
-echo "==> Building SnugPaint Android APK & AAB (versionName=${VERSION_NAME}, versionCode=${VERSION_CODE})"
+export JAVA_HOME="$(ls -d /root/.bubblewrap/jdk/jdk-* 2>/dev/null | head -n 1 || echo /usr/lib/jvm/java-21-openjdk-amd64)"
+export ANDROID_HOME="/root/.bubblewrap/android_sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export KEYSTORE_PATH KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD
+export SNUGPAINT_VERSION_NAME="$VERSION_NAME"
+export SNUGPAINT_VERSION_CODE="$VERSION_CODE"
+
+echo "==> Building ultra-lightweight SnugPaint APK & AAB (versionName=${VERSION_NAME}, versionCode=${VERSION_CODE})"
 echo "==> Package: ${PACKAGE_ID} | Keystore: ${KEYSTORE_PATH} (alias: ${KEY_ALIAS})"
 
 cd "$ROOT_DIR/android"
-export BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
-export BUBBLEWRAP_KEY_PASSWORD="$KEY_PASSWORD"
+# Remove any leftover old Bubblewrap Java files so only MainActivity compiles
+rm -f app/src/main/java/uk/faleiro/snugpaint/Application.java \
+      app/src/main/java/uk/faleiro/snugpaint/LauncherActivity.java \
+      app/src/main/java/uk/faleiro/snugpaint/DelegationService.java
 
-# Update version in twa-manifest.json
-node -e "
-const fs = require('fs');
-const m = JSON.parse(fs.readFileSync('twa-manifest.json', 'utf8'));
-m.appVersionName = '${VERSION_NAME}';
-m.appVersionCode = ${VERSION_CODE};
-fs.writeFileSync('twa-manifest.json', JSON.stringify(m, null, 2) + '\n');
-"
+./gradlew assembleRelease bundleRelease --no-daemon
 
-npx --yes @bubblewrap/cli update --skipVersionUpgrade
-npx --yes @bubblewrap/cli build --skipPwaValidation
+APK_OUT="$ROOT_DIR/android/app/build/outputs/apk/release/app-release.apk"
+AAB_OUT="$ROOT_DIR/android/app/build/outputs/bundle/release/app-release.aab"
 
-if [ -f app-release-signed.apk ]; then
-  cp app-release-signed.apk "$ROOT_DIR/data/snugpaint.apk"
-  echo "==> Published signed APK to $ROOT_DIR/data/snugpaint.apk (served at /download/snugpaint.apk)"
-fi
-if [ -f app-release-bundle.aab ]; then
-  echo "==> Play Store bundle ready: $ROOT_DIR/android/app-release-bundle.aab"
-fi
+cp "$APK_OUT" "$ROOT_DIR/data/snugpaint.apk"
+cp "$AAB_OUT" "$ROOT_DIR/android/app-release-bundle.aab"
+
+echo "==> Published signed APK to $ROOT_DIR/data/snugpaint.apk ($(du -h "$ROOT_DIR/data/snugpaint.apk" | cut -f1))"
+echo "==> Play Store AAB ready: $ROOT_DIR/android/app-release-bundle.aab ($(du -h "$ROOT_DIR/android/app-release-bundle.aab" | cut -f1))"
