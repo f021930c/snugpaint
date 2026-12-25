@@ -104,7 +104,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.9');
+  expect((await verRes.json()).version).toBe('0.0.10');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);
