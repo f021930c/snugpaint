@@ -1,7 +1,7 @@
 # Release, Versioning & Google Play Store Signing Guide
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
-**Current Version:** `0.0.5`  
+**Current Version:** `0.0.6`  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)

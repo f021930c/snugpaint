@@ -73,8 +73,10 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   const pinchStartRef = useRef<{ dist: number; zoom: number; midX: number; midY: number; panX: number; panY: number } | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
+  const isDirtyRef = useRef(false);
 
   const persistProgress = useCallback(async () => {
+    if (!isDirtyRef.current) return;
     const engine = engineRef.current;
     if (!engine) return;
     const [blob, previewBlob] = await Promise.all([
@@ -84,10 +86,12 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     if (blob) {
       await saveDrawingProgress(page.id, blob, previewBlob || undefined);
       onProgressSaved(page.id);
+      isDirtyRef.current = false;
     }
   }, [page.id, onProgressSaved]);
 
   const scheduleSave = useCallback(() => {
+    isDirtyRef.current = true;
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
       void persistProgress();
@@ -125,7 +129,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     return () => {
       cancelled = true;
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      void persistProgress();
+      if (isDirtyRef.current) void persistProgress();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lineArtSrc, page.id]);

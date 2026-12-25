@@ -47,6 +47,7 @@
 │   │   ├── App.tsx                     # Root state, offline-first boot, sync triggers, routing
 │   │   ├── types.ts                    # Shared TypeScript interfaces
 │   │   ├── storage/
+│   │   │   ├── cacheBust.ts            # Auto-clears browser caches on version/redesign updates (preserves kids' drawings)
 │   │   │   ├── db.ts                   # Atomic IndexedDB wrapper (books, pages, assets, drawings)
 │   │   │   └── sync.ts                 # SHA-256 verified incremental catalog sync
 │   │   ├── engine/

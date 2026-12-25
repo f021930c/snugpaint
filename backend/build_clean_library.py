@@ -554,13 +554,19 @@ def svg_royal_crown(col: bool) -> str:
 def svg_wizard_hat(col: bool) -> str:
     f = lambda c: _f(col, c)
     return _wrap(f'''
-      <ellipse cx="400" cy="685" rx="315" ry="95" fill="{f('#7C3AED')}" {STROKE}/>
-      <path d="M195 685 Q315 365 425 145 Q515 365 605 685 Z" fill="{f('#8B5CF6')}" {STROKE}/>
-      <path d="M210 620 L590 620 L605 690 L195 690 Z" fill="{f('#FACC15')}" {STROKE}/>
-      <rect x="355" y="605" width="90" height="95" rx="18" fill="{f('#EF4444')}" {STROKE}/>
-      <polygon points="400,320 420,375 478,375 432,410 448,465 400,432 352,465 368,410 322,375 380,375" fill="{f('#FDE047')}" {STROKE}/>
-      <circle cx="315" cy="520" r="26" fill="{f('#38BDF8')}" {STROKE}/>
-      <circle cx="485" cy="510" r="26" fill="{f('#F472B6')}" {STROKE}/>
+      <!-- Symmetrical Wizard Hat -->
+      <ellipse cx="400" cy="675" rx="300" ry="88" fill="{f('#7C3AED')}" {STROKE}/>
+      <path d="M210 665 L400 155 L590 665 Z" fill="{f('#8B5CF6')}" {STROKE}/>
+      <path d="M232 605 L568 605 L590 665 L210 665 Z" fill="{f('#FACC15')}" {STROKE}/>
+      <rect x="355" y="592" width="90" height="86" rx="18" fill="{f('#EF4444')}" {STROKE}/>
+      <!-- Perfectly centred star & symmetrical moons/circles -->
+      <polygon points="400,285 418,338 474,338 429,371 446,424 400,391 354,424 371,371 326,338 382,338" fill="{f('#FDE047')}" {STROKE}/>
+      <circle cx="320" cy="500" r="32" fill="{f('#38BDF8')}" {STROKE}/>
+      <circle cx="480" cy="500" r="32" fill="{f('#38BDF8')}" {STROKE}/>
+      <circle cx="400" cy="500" r="24" fill="{f('#F472B6')}" {STROKE}/>
+      <!-- Symmetrical corner stars -->
+      <polygon points="145,215 158,252 198,252 166,275 178,312 145,289 112,312 124,275 92,252 132,252" fill="{f('#FDE047')}" {STROKE_SM}/>
+      <polygon points="655,215 668,252 708,252 676,275 688,312 655,289 622,312 634,275 602,252 642,252" fill="{f('#FDE047')}" {STROKE_SM}/>
     ''', "#EEF2FF", col)
 
 

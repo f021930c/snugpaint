@@ -38,6 +38,16 @@ for (const vp of VIEWPORTS) {
     await expect(page).toHaveURL(/\/category\/puppies$/);
     await expect(page).toHaveTitle(/Puppies Colouring Pages.*SnugPaint/);
 
+    // First: open a drawing, do NOT colour it, go back -> must NOT be marked Coloured!
+    const uncolouredCard = page.getByTestId('page-card-sleepy-puppy-basket');
+    await expect(uncolouredCard).toBeVisible();
+    await uncolouredCard.click();
+    await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
+    await page.getByTestId('workspace-back-btn').click();
+    await expect(page).toHaveURL(/\/category\/puppies$/);
+    await expect(page.getByTestId('page-card-sleepy-puppy-basket')).toHaveAttribute('data-coloured', 'false');
+    await expect(page.getByTestId('coloured-badge-sleepy-puppy-basket')).toHaveCount(0);
+
     const pageCard = page.getByTestId('page-card-puppy-with-bone');
     await expect(pageCard).toBeVisible();
     await pageCard.click();
@@ -93,6 +103,11 @@ for (const vp of VIEWPORTS) {
 }
 
 test('server-side SEO URLs, dynamic sitemap.xml, legal modal & offline reload', async ({ page, context, request }) => {
+  // 0. /api/version endpoint for automatic browser cache clearing on deploys
+  const verRes = await request.get('/api/version');
+  expect(verRes.status()).toBe(200);
+  expect((await verRes.json()).version).toBe('0.0.6');
+
   // 1. Dynamic sitemap.xml must list categories and individual drawings
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);

@@ -58,6 +58,18 @@ def health():
     return {"status": "ok", "app": "SnugPaint"}
 
 
+@app.get("/api/version")
+def get_version():
+    """Returns current app version and catalogVersion so browsers auto-clear stale caches on deploys."""
+    version_file = DATA_DIR.parent / "VERSION"
+    ver = version_file.read_text(encoding="utf-8").strip() if version_file.exists() else "0.0.6"
+    cat = load_catalog()
+    return JSONResponse(
+        content={"version": ver, "catalogVersion": cat.get("catalogVersion", 1)},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/.well-known/assetlinks.json")
 def assetlinks():
     """Serves Android Digital Asset Links for Google Play Store / Android TWA signature verification."""
