@@ -39,6 +39,9 @@
 │   ├── vite.config.ts                  # Vite + Tailwind v4 + Workbox PWA (next-launch SW updates)
 │   ├── playwright.config.ts            # Cross-resolution Playwright test config
 │   ├── public/
+│   │   ├── logo.png                    # Tightly-cropped transparent SnugPaint paintbrush & crayon mascot logo
+│   │   ├── icon-512.png                # 512x512 transparent PWA & store icon
+│   │   ├── icon-192.png                # 192x192 transparent PWA icon
 │   │   ├── icon.svg
 │   │   ├── robots.txt                  # SEO crawl rules (blocks /admin)
 │   │   └── sitemap.xml                 # Search engine sitemap for colouring.faleiro.uk

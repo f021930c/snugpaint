@@ -208,9 +208,9 @@ export function HomeView({
             </button>
           ) : (
             <img
-              src="/icon-192.png"
+              src="/logo.png"
               alt="SnugPaint"
-              className="h-11 w-11 shrink-0 rounded-2xl shadow object-cover"
+              className="h-12 w-auto shrink-0 object-contain drop-shadow-xs"
             />
           )}
           <div className="min-w-0">
