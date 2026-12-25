@@ -46,6 +46,7 @@ for (const vp of VIEWPORTS) {
     const bookCards = page.locator('[data-testid^="book-card-"]');
     await expect(bookCards.first()).toBeVisible();
     expect(await bookCards.count()).toBe(8);
+    await expect(page.getByText('Tap, Paint & Play!')).toBeVisible();
     await expect(page.getByTestId('open-admin-btn')).toHaveCount(0);
 
     const overflowHome = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -81,6 +82,22 @@ for (const vp of VIEWPORTS) {
 
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
+
+    // Test Rainbow Custom Colour Picker on desktop
+    if (vp.name === 'desktop') {
+      await page.getByTestId('rainbow-colour-picker-btn').click();
+      const picker = page.getByTestId('rainbow-colour-picker-modal');
+      await expect(picker).toBeVisible();
+      const hueBox = await page.getByTestId('rainbow-hue-bar').boundingBox();
+      expect(hueBox).not.toBeNull();
+      await page.mouse.click(hueBox!.x + hueBox!.width * 0.45, hueBox!.y + hueBox!.height * 0.5);
+      const svBox = await page.getByTestId('rainbow-sv-box').boundingBox();
+      expect(svBox).not.toBeNull();
+      await page.mouse.click(svBox!.x + svBox!.width * 0.72, svBox!.y + svBox!.height * 0.25);
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'rainbow-picker-desktop.png') });
+      await page.getByTestId('rainbow-picker-confirm-btn').click();
+      await expect(picker).toBeHidden();
+    }
 
     // Paint Bucket fill + active stylus Rainbow stroke
     await page.getByTestId('tool-bucket').click();
@@ -123,7 +140,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.13');
+  expect((await verRes.json()).version).toBe('0.0.14');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);

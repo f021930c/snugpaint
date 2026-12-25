@@ -22,6 +22,7 @@ import {
 import type { PageItem, ToolId } from '../types';
 import { ColouringEngine } from '../engine/canvasEngine';
 import { BRUSH_SIZES, KID_PALETTE } from '../engine/palette';
+import { RainbowColourPicker } from './RainbowColourPicker';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingProgress, saveDrawingProgress } from '../storage/db';
 
@@ -56,6 +57,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   const [canRedo, setCanRedo] = useState(false);
   const [showPeek, setShowPeek] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showRainbowPicker, setShowRainbowPicker] = useState(false);
   const [ready, setReady] = useState(false);
 
   // Zoom & Pan state
@@ -505,6 +507,34 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
         {/* Colour Swatches Rail (Bottom in portrait, Right in landscape) */}
         <aside className="order-3 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-l lg:border-t-0 lg:border-l border-orange-200/80 px-2.5 py-2 flex flex-row landscape:flex-col lg:flex-col items-center gap-2 overflow-x-auto landscape:overflow-y-auto no-scrollbar">
           <div className="flex flex-row landscape:grid landscape:grid-cols-2 lg:grid lg:grid-cols-2 items-center gap-2">
+            {/* Rainbow Custom Colour Picker Swatch */}
+            {(() => {
+              const isCustomActive =
+                !KID_PALETTE.some((s) => s.hex.toUpperCase() === color.toUpperCase()) &&
+                tool !== 'eraser' &&
+                tool !== 'rainbow';
+              return (
+                <button
+                  type="button"
+                  onClick={() => setShowRainbowPicker(true)}
+                  aria-label="Pick any rainbow colour"
+                  title="Pick any colour"
+                  data-testid="rainbow-colour-picker-btn"
+                  className={`relative flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full border-2 transition-transform active:scale-95 ${
+                    isCustomActive ? 'scale-110 ring-4 ring-slate-800 border-white' : 'border-white shadow-sm ring-1 ring-slate-300'
+                  }`}
+                  style={{
+                    background:
+                      'conic-gradient(#EF4444, #F97316, #FACC15, #22C55E, #06B6D4, #3B82F6, #9333EA, #EC4899, #EF4444)',
+                  }}
+                >
+                  <span
+                    className="h-5 w-5 rounded-full border-2 border-white shadow-xs"
+                    style={{ backgroundColor: isCustomActive ? color : '#FFFFFF' }}
+                  />
+                </button>
+              );
+            })()}
             {KID_PALETTE.map((swatch) => {
               const active = color === swatch.hex && tool !== 'eraser' && tool !== 'rainbow';
               return (
@@ -527,6 +557,18 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
           </div>
         </aside>
       </div>
+
+      {showRainbowPicker && (
+        <RainbowColourPicker
+          initialHex={color}
+          onSelect={(hex) => {
+            setColor(hex);
+            if (tool === 'eraser' || tool === 'rainbow') setTool('bucket');
+            setShowRainbowPicker(false);
+          }}
+          onClose={() => setShowRainbowPicker(false)}
+        />
+      )}
 
       {/* Kid-Friendly Visual Clear Confirmation Modal (still 1-tap Undoable!) */}
       {confirmClear && (

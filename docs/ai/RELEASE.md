@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.13` (GitHub Release `v0.0.13` with custom transparent tightly-cropped SnugPaint paintbrush & crayon logo across website, PWA & Android + signed `SnugPaint-0.0.13.apk` & `.aab`)  
+**Current Version:** `0.0.14` (GitHub Release `v0.0.14` with Rainbow Custom Colour Picker in palette + kid-friendly tagline `"Tap, Paint & Play!"` + updated SEO + signed `SnugPaint-0.0.14.apk` & `.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)

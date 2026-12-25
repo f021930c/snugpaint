@@ -147,8 +147,8 @@ export function App() {
       );
     } else {
       updateSeoHead(
-        'SnugPaint — Free Ad-Free Kids Colouring App (Ages 3–7)',
-        'SnugPaint is a 100% free, ad-free, offline-first colouring app for children aged 3 to 7. Colour clean storybook drawings with finger touch or active stylus on web and Android.',
+        'SnugPaint — Tap, Paint & Play! Free Kids Colouring Books',
+        'Tap, Paint & Play! SnugPaint is a 100% free, ad-free, offline-first colouring app for kids aged 3 to 7. Colour cute storybook drawings with finger touch or active stylus on web and Android.',
         '/',
       );
     }

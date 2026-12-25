@@ -218,8 +218,8 @@ export function HomeView({
               {activeBook ? activeBook.title : 'SnugPaint'}
             </h1>
             {!activeBook && books.length > 0 && (
-              <p className="text-xs font-bold text-slate-500 hidden sm:block">
-                Free Ad-Free Kids Colouring Books · Ages 3–7
+              <p className="text-xs sm:text-sm font-extrabold text-orange-500">
+                Tap, Paint &amp; Play!
               </p>
             )}
           </div>

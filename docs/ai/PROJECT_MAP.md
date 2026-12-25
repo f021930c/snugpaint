@@ -63,6 +63,7 @@
 │   │   └── components/
 │   │       ├── HomeView.tsx            # 8-category Colouring Book shelf, search, Save Offline, Android App & Legal links
 │   │       ├── ColouringWorkspace.tsx  # Responsive portrait/landscape studio, stylus/palm rejection, Peek card
+│   │       ├── RainbowColourPicker.tsx # Touch/stylus-friendly 2D HSV rainbow custom colour picker modal
 │   │       ├── CookieConsentModal.tsx  # Animated parent-only Cookie & Offline Storage consent popup
 │   │       └── LegalModal.tsx          # Production Privacy/Kids Safety, Terms/Liability, Cookies & Data Disclosure
 │   └── e2e/
