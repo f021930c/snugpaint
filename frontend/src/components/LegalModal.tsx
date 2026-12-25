@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Cookie, FileText, ShieldCheck, X } from 'lucide-react';
+import { playCuteClickSound } from '../engine/sounds';
 
 export type LegalTab = 'privacy' | 'terms' | 'data';
 
@@ -37,7 +38,10 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              playCuteClickSound();
+              onClose();
+            }}
             aria-label="Close legal info"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-100 active:scale-95"
           >
@@ -45,48 +49,59 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 border-b border-slate-200 bg-slate-50/80 px-5 py-3 overflow-x-auto no-scrollbar">
+        {/* Tabs — centered cleanly: on mobile, Privacy & Terms on row 1, Cookies & Data centered on row 2 */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 border-b border-slate-200 bg-slate-50/80 px-3 sm:px-5 py-3">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playCuteClickSound();
+                setTab('privacy');
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-2xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
+                tab === 'privacy'
+                  ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
+                  : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              Privacy &amp; Kids Safety
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playCuteClickSound();
+                setTab('terms');
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-2xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
+                tab === 'terms'
+                  ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
+                  : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              Terms &amp; Liability
+            </button>
+          </div>
           <button
             type="button"
-            onClick={() => setTab('privacy')}
-            className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
-              tab === 'privacy'
-                ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
-                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            Privacy &amp; Kids Safety
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('terms')}
-            className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
-              tab === 'terms'
-                ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
-                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <FileText className="h-4 w-4" />
-            Terms &amp; Liability
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('data')}
-            className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
+            onClick={() => {
+              playCuteClickSound();
+              setTab('data');
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-2xl px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
               tab === 'data'
                 ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
                 : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
             }`}
           >
-            <Cookie className="h-4 w-4" />
+            <Cookie className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             Cookies &amp; Data
           </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-slate-700 space-y-4 select-text">
+        <div className="flex-1 overflow-y-auto no-scrollbar px-5 py-5 text-sm leading-relaxed text-slate-700 space-y-4 select-text">
           {tab === 'privacy' && (
             <>
               <h3 className="text-base font-black text-slate-900">
@@ -201,7 +216,10 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
         <div className="flex justify-end border-t border-slate-100 bg-slate-50/70 px-5 py-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              playCuteClickSound();
+              onClose();
+            }}
             className="rounded-2xl bg-slate-900 px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-slate-800 active:scale-95"
           >
             Done

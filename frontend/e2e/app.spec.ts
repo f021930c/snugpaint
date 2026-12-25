@@ -31,12 +31,15 @@ for (const vp of VIEWPORTS) {
     if (vp.name === 'desktop' || vp.name === 'mobile-portrait') {
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, `cookie-popup-${vp.name}.png`) });
     }
-    if (vp.name === 'desktop') {
+    if (vp.name === 'desktop' || vp.name === 'mobile-portrait') {
       await page.getByTestId('cookie-policy-btn').click();
       const legalModal = page.getByTestId('legal-modal');
       await expect(legalModal).toBeVisible();
       await expect(legalModal).not.toContainText('Note for Site Owner');
       await expect(legalModal).not.toContainText('/admin');
+      if (vp.name === 'mobile-portrait') {
+        await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'legal-mobile-portrait.png') });
+      }
       await page.getByRole('button', { name: 'Done' }).click();
       await expect(legalModal).toBeHidden();
     }
@@ -163,7 +166,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.17');
+  expect((await verRes.json()).version).toBe('0.0.18');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);

@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.17` (GitHub Release `v0.0.17` with 2-row zero-scroll mobile colour palette + floating auto-hiding 5s brush thickness dots popover + signed `SnugPaint-0.0.17.apk` & `.aab`)  
+**Current Version:** `0.0.18` (GitHub Release `v0.0.18` with centered 2-row mobile legal tabs + hidden scrollbar in `LegalModal.tsx` + signed `SnugPaint-0.0.18.apk` & `.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)
