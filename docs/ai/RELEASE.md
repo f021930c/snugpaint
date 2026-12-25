@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.18` (GitHub Release `v0.0.18` with centered 2-row mobile legal tabs + hidden scrollbar in `LegalModal.tsx` + signed `SnugPaint-0.0.18.apk` & `.aab`)  
+**Current Version:** `0.0.19` (GitHub Release `v0.0.19` with unified SnugPaint swirl emblem across Android launcher/round/Play Store icons, multi-res favicons, and Browser Save / PWA Home Screen icons + signed `SnugPaint-0.0.19.apk` & `.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)

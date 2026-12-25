@@ -40,9 +40,13 @@
 │   ├── playwright.config.ts            # Cross-resolution Playwright test config
 │   ├── public/
 │   │   ├── logo-wordmark.png           # Tightly-cropped transparent SnugPaint website header wordmark
-│   │   ├── logo.png                    # Tightly-cropped transparent SnugPaint paintbrush & crayon mascot logo
-│   │   ├── icon-512.png                # 512x512 transparent PWA & store icon
-│   │   ├── icon-192.png                # 192x192 transparent PWA icon
+│   │   ├── favicon.ico                 # Multi-res (16/32/48) transparent swirl emblem favicon
+│   │   ├── favicon-32.png              # 32x32 transparent favicon
+│   │   ├── favicon-16.png              # 16x16 transparent favicon
+│   │   ├── apple-touch-icon.png        # 180x180 warm-cream Browser Save / iOS Add-to-Home-Screen icon
+│   │   ├── icon-192.png                # 192x192 transparent swirl emblem PWA icon
+│   │   ├── icon-512.png                # 512x512 transparent swirl emblem PWA icon
+│   │   ├── icon-maskable-512.png       # 512x512 maskable warm-cream PWA Home Screen icon
 │   │   ├── icon.svg
 │   │   ├── robots.txt                  # SEO crawl rules (blocks /admin)
 │   │   └── sitemap.xml                 # Search engine sitemap for colouring.faleiro.uk
