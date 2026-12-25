@@ -21,6 +21,12 @@ CATEGORY_META = {
     "space-robots": ("Space & Robots", "#3B82F6", "🚀", 6),
     "food-treats": ("Food & Treats", "#F43F5E", "🧁", 7),
     "toys-music": ("Toys & Music", "#F59E0B", "🧸", 8),
+    "cartoons-superheroes": ("Cartoons & Superheroes", "#E11D48", "🦸", 9),
+    "holidays-parties": ("Holidays & Parties", "#D946EF", "🎉", 10),
+    "sports-games": ("Sports & Games", "#0EA5E9", "⚽", 11),
+    "abc-numbers": ("ABC & Numbers", "#6366F1", "🔤", 12),
+    "community-helpers": ("Community Helpers", "#EA580C", "👩‍🚒", 13),
+    "clothes-accessories": ("Clothes & Style", "#EC4899", "👟", 14),
 }
 
 

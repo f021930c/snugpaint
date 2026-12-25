@@ -166,7 +166,13 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.20');
+  expect((await verRes.json()).version).toBe('0.0.21');
+
+  for (const legalPath of ['/privacy', '/terms', '/cookies']) {
+    const lr = await request.get(legalPath);
+    expect(lr.status()).toBe(200);
+    expect(await lr.text()).toContain('f021930c@gmail.com');
+  }
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);

@@ -85,7 +85,10 @@ def dynamic_sitemap():
     cat = load_catalog()
     updated = (cat.get("updatedAt") or "2026-12-25")[:10]
     urls = [
-        f"  <url><loc>{SITE_ORIGIN}/</loc><lastmod>{updated}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>"
+        f"  <url><loc>{SITE_ORIGIN}/</loc><lastmod>{updated}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>",
+        f"  <url><loc>{SITE_ORIGIN}/privacy</loc><lastmod>{updated}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>",
+        f"  <url><loc>{SITE_ORIGIN}/terms</loc><lastmod>{updated}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>",
+        f"  <url><loc>{SITE_ORIGIN}/cookies</loc><lastmod>{updated}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>",
     ]
     for book in cat.get("books", []):
         bid = book["id"]
@@ -109,6 +112,104 @@ def dynamic_sitemap():
         + "\n</urlset>\n"
     )
     return Response(content=xml, media_type="application/xml", headers={"Cache-Control": "no-cache"})
+
+
+def _render_legal_page(title: str, canonical_path: str, body_html: str) -> HTMLResponse:
+    page_html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{html.escape(title)} | SnugPaint</title>
+  <link rel="canonical" href="{SITE_ORIGIN}{canonical_path}" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <style>
+    body {{ font-family: ui-rounded, system-ui, -apple-system, sans-serif; background: #FFF8F0; color: #1E293B; margin: 0; padding: 24px 16px; line-height: 1.65; }}
+    main {{ max-width: 780px; margin: 0 auto; background: #FFFFFF; border-radius: 24px; padding: 28px 24px; box-shadow: 0 10px 30px rgba(15,23,42,0.08); }}
+    h1 {{ margin-top: 0; font-size: 1.6rem; color: #0F172A; }}
+    h2 {{ font-size: 1.15rem; color: #0F172A; margin-top: 1.4rem; }}
+    nav {{ display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }}
+    nav a {{ text-decoration: none; background: #FFF7ED; color: #C2410C; font-weight: 700; padding: 8px 14px; border-radius: 14px; font-size: 0.9rem; }}
+    ul {{ padding-left: 20px; }}
+    li {{ margin-bottom: 10px; }}
+    table {{ width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }}
+    th, td {{ border: 1px solid #E2E8F0; padding: 10px; text-align: left; }}
+    th {{ background: #F8FAFC; }}
+    a {{ color: #EA580C; font-weight: 700; }}
+  </style>
+</head>
+<body>
+  <main>
+    <nav>
+      <a href="/">&larr; Back to SnugPaint</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms &amp; DMCA</a>
+      <a href="/cookies">Cookies &amp; Data Safety</a>
+    </nav>
+    {body_html}
+    <p style="margin-top:24px;font-size:0.88rem;color:#64748B;">
+      Effective December 2026 &bull; SnugPaint (<code>https://colouring.faleiro.uk</code> &amp; Android <code>uk.faleiro.snugpaint</code>) &bull; Contact / DMCA / Objections: <a href="mailto:f021930c@gmail.com">f021930c@gmail.com</a>
+    </p>
+  </main>
+</body>
+</html>"""
+    return HTMLResponse(content=page_html, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/privacy")
+def standalone_privacy():
+    return _render_legal_page(
+        "Privacy Policy & Children's Privacy Notice",
+        "/privacy",
+        """<h1>Privacy Policy &amp; Children&rsquo;s Privacy Notice</h1>
+        <p>This Privacy Policy applies to the <strong>SnugPaint</strong> web application (<strong>https://colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>), designed for children aged 3&ndash;7 under parental or legal guardian supervision.</p>
+        <ul>
+          <li><strong>Zero Personal Data Collected:</strong> SnugPaint does not request, collect, store, sell, rent, or share names, email addresses, ages, photos, audio recordings, location data, advertising IDs, or any personally identifiable information (PII) from children or adults.</li>
+          <li><strong>No Accounts, No Ads, No Third-Party Tracking SDKs:</strong> There is no registration, no advertising, no in-app purchases, no third-party analytics, no social media links, and no behavioural profiling.</li>
+          <li><strong>Global Children&rsquo;s Privacy &amp; App Store Compliance:</strong> Designed to comply with the <strong>Google Play Families Policy</strong>, <strong>UK Age Appropriate Design Code (Children&rsquo;s Code)</strong>, <strong>UK &amp; EU GDPR</strong>, <strong>US COPPA &amp; CCPA/CPRA</strong>, <strong>Canada PIPEDA</strong>, <strong>Australia Privacy Act</strong>, <strong>Brazil LGPD</strong>, and <strong>India DPDP Act</strong>.</li>
+          <li><strong>Essential Network Delivery Only:</strong> Standard HTTPS transport metadata (IP address and requested file URL) is transiently handled by hosting/CDN infrastructure strictly to serve colouring pages securely and prevent abuse, never for tracking or marketing.</li>
+          <li><strong>Parental Rights &amp; Data Deletion:</strong> All coloured artwork stays exclusively on your device. Parents may export PNGs or delete all local data anytime via browser &ldquo;Clear Site Data&rdquo; or Android Settings &rarr; Apps &rarr; SnugPaint &rarr; Storage &rarr; Clear Data.</li>
+          <li><strong>Contact &amp; Privacy Inquiries:</strong> Email <a href="mailto:f021930c@gmail.com">f021930c@gmail.com</a>.</li>
+        </ul>""",
+    )
+
+
+@app.get("/terms")
+def standalone_terms():
+    return _render_legal_page(
+        "Terms & Conditions, Liability & DMCA Policy",
+        "/terms",
+        """<h1>Terms &amp; Conditions, Limitation of Liability &amp; DMCA / Takedown Policy</h1>
+        <p>By accessing or using <strong>SnugPaint</strong> (<strong>https://colouring.faleiro.uk</strong> or Android <code>uk.faleiro.snugpaint</code>), a parent or legal guardian agrees to these Terms on behalf of themselves and any child using the App.</p>
+        <ul>
+          <li><strong>Free &ldquo;As-Is&rdquo; Service:</strong> Provided free of charge on an <em>&ldquo;AS IS&rdquo;</em> and <em>&ldquo;AS AVAILABLE&rdquo;</em> basis without warranties of any kind.</li>
+          <li><strong>Limitation of Liability:</strong> To the maximum extent permitted by applicable law, the operator of SnugPaint shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages (including loss of locally saved drawings or service downtime). Nothing excludes liability that cannot legally be excluded under applicable law.</li>
+          <li><strong>Parental Supervision &amp; Acceptable Use:</strong> Parents supervise device use and exported files. Illustrations are provided for personal, family, and non-commercial educational colouring only.</li>
+          <li><strong>DMCA, Copyright &amp; Content Objections (Notice &amp; Takedown):</strong> In accordance with the US DMCA (17 U.S.C. &sect; 512), UK Copyright, Designs and Patents Act 1988, and international IP standards, anyone who believes content infringes copyright/trademark or has any objection may email <a href="mailto:f021930c@gmail.com">f021930c@gmail.com</a> with: (1) the page URL or illustration title, (2) description of the claim or objection, and (3) contact details and a good-faith statement of authority. Valid requests are promptly reviewed and removed (typically within 48&ndash;72 hours).</li>
+          <li><strong>Governing Law &amp; Severability:</strong> Governed by the laws of England and Wales, without prejudice to mandatory consumer or child-protection laws in your jurisdiction.</li>
+        </ul>""",
+    )
+
+
+@app.get("/cookies")
+def standalone_cookies():
+    return _render_legal_page(
+        "Cookie Policy & Google Play Data Safety Disclosure",
+        "/cookies",
+        """<h1>Cookie Policy, Android Permissions &amp; Google Play Data Safety Disclosure</h1>
+        <p>SnugPaint uses <strong>zero advertising, analytics, or tracking cookies</strong> and collects <strong>zero personal data</strong>. Only strictly necessary on-device storage is used for offline colouring and saving drawings locally.</p>
+        <table>
+          <thead><tr><th>Item / Permission</th><th>Purpose &amp; Location</th><th>Sent to Server?</th></tr></thead>
+          <tbody>
+            <tr><td>Child&rsquo;s coloured drawings &amp; previews</td><td>On-device IndexedDB only</td><td><strong>Never</strong></td></tr>
+            <tr><td>Offline colouring pages &amp; app files</td><td>IndexedDB &amp; Service Worker Cache</td><td>Read-only download</td></tr>
+            <tr><td>Parent notice acceptance &amp; version</td><td>On-device <code>localStorage</code></td><td><strong>Never</strong></td></tr>
+            <tr><td>Android Internet &amp; Gallery Save</td><td>Downloads sheets &amp; saves PNG to <code>Pictures/SnugPaint/</code> on user tap</td><td><strong>Never uploaded</strong></td></tr>
+            <tr><td>Advertising / analytics cookies</td><td>Not used anywhere in SnugPaint</td><td><strong>None</strong></td></tr>
+          </tbody>
+        </table>
+        <p>Questions, data inquiries, or objections? Contact <a href="mailto:f021930c@gmail.com">f021930c@gmail.com</a>.</p>""",
+    )
 
 
 @app.get("/api/books")

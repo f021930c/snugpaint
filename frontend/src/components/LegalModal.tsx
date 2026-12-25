@@ -108,26 +108,36 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
                 Privacy Policy &amp; Children&rsquo;s Privacy Notice
               </h3>
               <p className="text-xs text-slate-500">
-                Applies to the <strong>SnugPaint</strong> web application (<strong>colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>) (&ldquo;the App&rdquo;). Designed for children aged 3–7 under parental or guardian supervision.
+                Applies to the <strong>SnugPaint</strong> web application (<strong>https://colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>) (&ldquo;the App&rdquo;). Designed for children aged 3–7 under parental or legal guardian supervision.
               </p>
               <ul className="list-disc pl-5 space-y-2.5">
                 <li>
-                  <strong>Zero Personal Data Collection:</strong> SnugPaint does not request, collect, store, process, sell, or share names, email addresses, dates of birth, photos, device identifiers, location data, or any other personally identifiable information (PII) from children or parents.
+                  <strong>Zero Personal Data Collection:</strong> SnugPaint does not request, collect, store, process, sell, rent, or share names, email addresses, dates of birth, photos, audio recordings, precise or approximate location, advertising IDs, device fingerprints, or any personally identifiable information (PII) from children or adults.
                 </li>
                 <li>
-                  <strong>No Accounts, No Ads, No Third-Party Trackers:</strong> There is no user registration, no advertising SDKs, no in-app purchases, no third-party analytics, no social media widgets, and no cross-site tracking or behavioural profiling.
+                  <strong>No Accounts, No Ads, No Third-Party SDKs:</strong> There is no user registration, no advertising SDKs, no in-app purchases, no third-party analytics, no social media plugins, no chat/messaging, and no behavioural profiling.
                 </li>
                 <li>
-                  <strong>Children&rsquo;s Privacy Standards:</strong> By collecting zero personal information, SnugPaint is built to align with the UK Age Appropriate Design Code (Children&rsquo;s Code), UK &amp; EU GDPR, and US COPPA principles.
+                  <strong>Global Children&rsquo;s Privacy &amp; App Store Compliance:</strong> Because SnugPaint collects zero personal data and includes zero third-party tracking SDKs, it is designed to comply with the <strong>Google Play Families Policy</strong>, <strong>UK Age Appropriate Design Code (Children&rsquo;s Code)</strong>, <strong>UK &amp; EU GDPR</strong>, <strong>US COPPA &amp; CCPA/CPRA</strong>, <strong>Canada PIPEDA</strong>, <strong>Australia Privacy Act</strong>, <strong>Brazil LGPD</strong>, and <strong>India DPDP Act</strong>.
                 </li>
                 <li>
-                  <strong>Safe, Self-Contained Environment:</strong> All illustrations, scripts, and styling are served directly from <strong>colouring.faleiro.uk</strong>. The colouring workspace contains no outbound links, ads, or external popups.
+                  <strong>Safe, Self-Contained Environment:</strong> All illustrations, scripts, sounds, and styling are self-hosted on <strong>colouring.faleiro.uk</strong>. The colouring workspace contains zero external links, zero ads, and zero third-party popups.
                 </li>
                 <li>
-                  <strong>Essential Infrastructure Requests:</strong> When your device fetches colouring pages or app updates over the internet, standard HTTP transport metadata (such as IP address and requested asset URL) is transiently handled by the hosting and CDN infrastructure strictly to deliver content securely and prevent abuse. This data is never used for advertising or user profiling.
+                  <strong>Essential Network Delivery Only:</strong> When the App downloads colouring pages or version checks over HTTPS, standard transport metadata (IP address and requested file URL) is processed transiently by our hosting/CDN strictly to serve files securely and prevent abuse. It is never linked to user identities, profiled, or shared with marketers.
                 </li>
                 <li>
-                  <strong>Parental Control:</strong> Because all artwork stays exclusively on your own device, parents maintain complete control and can export or delete saved drawings at any time directly from the device.
+                  <strong>Parental Rights &amp; Data Deletion:</strong> All coloured artwork stays exclusively on your device. Parents may export drawings (PNG) or erase all local data at any time via browser &ldquo;Clear Site Data&rdquo; or Android App Settings &rarr; Storage &rarr; Clear Data.
+                </li>
+                <li>
+                  <strong>Contact &amp; Privacy Inquiries:</strong> For any privacy questions, parental requests, or regulatory inquiries, please contact us at{' '}
+                  <a href="mailto:f021930c@gmail.com" className="font-bold text-orange-600 underline">
+                    f021930c@gmail.com
+                  </a>
+                  . Standalone URL:{' '}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">
+                    colouring.faleiro.uk/privacy
+                  </a>
                 </li>
               </ul>
             </>
@@ -136,29 +146,36 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
           {tab === 'terms' && (
             <>
               <h3 className="text-base font-black text-slate-900">
-                Terms &amp; Conditions and Limitation of Liability
+                Terms &amp; Conditions, Limitation of Liability &amp; DMCA / Takedown Policy
               </h3>
               <p className="text-xs text-slate-500">
-                By accessing or using <strong>SnugPaint</strong> on <strong>colouring.faleiro.uk</strong> or via the Android app, a parent or legal guardian agrees to these terms on behalf of themselves and any child using the App.
+                By accessing or using <strong>SnugPaint</strong> on <strong>colouring.faleiro.uk</strong> or via the Android application (<code>uk.faleiro.snugpaint</code>), a parent or legal guardian agrees to these Terms on behalf of themselves and any child using the App.
               </p>
               <ul className="list-disc pl-5 space-y-2.5">
                 <li>
-                  <strong>Free &ldquo;As-Is&rdquo; Service:</strong> SnugPaint is provided free of charge on an <em>&ldquo;AS IS&rdquo;</em> and <em>&ldquo;AS AVAILABLE&rdquo;</em> basis without warranties of any kind, whether express or implied, including uninterrupted availability, error-free operation, or fitness for a particular purpose.
+                  <strong>Free &ldquo;As-Is&rdquo; Service &amp; Disclaimer of Warranties:</strong> SnugPaint is provided free of charge on an <em>&ldquo;AS IS&rdquo;</em> and <em>&ldquo;AS AVAILABLE&rdquo;</em> basis without warranties of any kind (express, implied, or statutory), including merchantability, fitness for a particular purpose, non-infringement, or uninterrupted availability.
                 </li>
                 <li>
-                  <strong>Limitation of Liability:</strong> To the fullest extent permitted by applicable law, the operator of <strong>SnugPaint</strong> (<strong>colouring.faleiro.uk</strong>) shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages—including loss of locally saved artwork, browser storage eviction, device compatibility issues, or temporary service unavailability—arising out of your use of or inability to use the App. Nothing in these terms limits or excludes liability that cannot legally be excluded under applicable law (such as death or personal injury caused by negligence, or fraud).
+                  <strong>Limitation of Liability:</strong> To the maximum extent permitted by applicable law, the operator of <strong>SnugPaint</strong> shall not be liable for any direct, indirect, incidental, special, consequential, exemplary, or punitive damages—including loss of locally saved artwork, browser/OS storage eviction, device incompatibility, or service downtime—arising from use of or inability to use the App. Nothing in these Terms excludes or limits liability that cannot legally be excluded under applicable law (including death or personal injury caused by negligence, or fraud).
                 </li>
                 <li>
-                  <strong>Parental Supervision:</strong> Parents and guardians are solely responsible for supervising their child&rsquo;s device use, screen time, and any exported artwork files saved to the device.
+                  <strong>Parental Supervision:</strong> Parents and legal guardians are solely responsible for supervising their child&rsquo;s device usage, screen time, printing, and exported artwork files.
                 </li>
                 <li>
-                  <strong>Local Artwork &amp; Backups:</strong> Coloured drawings are stored strictly on your device in local browser/app storage. Operating systems or browsers (especially Safari) may automatically evict local site data when storage is low or if the site is not installed to the Home Screen. Use the <strong>Save PNG</strong> button to keep permanent copies of favourite drawings.
+                  <strong>Local Artwork &amp; Backups:</strong> Coloured drawings are saved strictly in on-device storage. Browsers or operating systems may evict local site data if storage is low. Use the <strong>Save PNG</strong> button to keep permanent copies of favourite drawings.
                 </li>
                 <li>
-                  <strong>Artwork Licence &amp; Acceptable Use:</strong> Colouring illustrations in SnugPaint are provided for personal, family, and non-commercial educational colouring. You agree not to scrape, redistribute commercially, abuse, overload, or attempt unauthorized access to the hosting infrastructure.
+                  <strong>Intellectual Property &amp; Acceptable Use:</strong> Illustrations in SnugPaint are provided for personal, family, and non-commercial educational colouring. You agree not to scrape, resell, commercially redistribute, reverse-engineer, overload, or attempt unauthorized access to the server.
                 </li>
                 <li>
-                  <strong>Changes to the App or Terms:</strong> We may add new colouring pages, improve features, or update these terms from time to time. Continued use of the App after updates indicates acceptance by the parent or guardian.
+                  <strong>DMCA, Copyright &amp; Content Objections (Notice &amp; Takedown):</strong> We respect intellectual property rights and child-safety standards globally (including the US DMCA 17 U.S.C. &sect; 512 and UK Copyright, Designs and Patents Act 1988). If you believe any illustration or content on SnugPaint infringes your copyright, trademark, or if you have any content objection, please email{' '}
+                  <a href="mailto:f021930c@gmail.com" className="font-bold text-orange-600 underline">
+                    f021930c@gmail.com
+                  </a>{' '}
+                  with: (1) the specific page URL or illustration title, (2) a description of your claim or objection, and (3) your contact details and good-faith statement of authority. Valid requests are reviewed and removed promptly (typically within 48–72 hours).
+                </li>
+                <li>
+                  <strong>Governing Law, Severability &amp; Updates:</strong> These Terms are governed by the laws of England and Wales, without prejudice to mandatory consumer or child-protection rights in your country of residence. If any provision is held unenforceable, the remaining provisions stay in full effect. Continued use after updates constitutes parental acceptance.
                 </li>
               </ul>
             </>
@@ -167,16 +184,16 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
           {tab === 'data' && (
             <>
               <h3 className="text-base font-black text-slate-900">
-                Cookie Policy &amp; Local Storage Disclosure
+                Cookie Policy, Android Permissions &amp; Google Play Data Safety Disclosure
               </h3>
               <p>
-                SnugPaint uses <strong>zero advertising, analytics, or tracking cookies</strong>. We only use strictly essential on-device browser storage so your child&rsquo;s drawings are saved safely and colouring pages work without an internet connection:
+                SnugPaint uses <strong>zero advertising, analytics, or tracking cookies</strong> and collects <strong>zero personal data</strong>. We only use strictly necessary on-device storage so drawings are saved safely and colouring books work offline:
               </p>
               <div className="overflow-x-auto rounded-2xl border border-slate-200">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-slate-100 text-slate-800">
                     <tr>
-                      <th className="px-3.5 py-2.5 font-extrabold">Storage Item</th>
+                      <th className="px-3.5 py-2.5 font-extrabold">Item / Permission</th>
                       <th className="px-3.5 py-2.5 font-extrabold">Purpose &amp; Location</th>
                       <th className="px-3.5 py-2.5 font-extrabold">Sent to Server?</th>
                     </tr>
@@ -184,21 +201,26 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
                   <tbody className="divide-y divide-slate-200">
                     <tr>
                       <td className="px-3.5 py-2.5 font-semibold text-slate-800">Child&rsquo;s coloured drawings &amp; previews</td>
-                      <td className="px-3.5 py-2.5">Saved locally in on-device IndexedDB so children can resume colouring</td>
+                      <td className="px-3.5 py-2.5">On-device IndexedDB only (auto-resume progress)</td>
                       <td className="px-3.5 py-2.5 font-extrabold text-emerald-700">Never</td>
                     </tr>
                     <tr>
                       <td className="px-3.5 py-2.5 font-semibold text-slate-800">Offline colouring pages &amp; app files</td>
-                      <td className="px-3.5 py-2.5">Cached in IndexedDB &amp; Service Worker Cache for offline use</td>
+                      <td className="px-3.5 py-2.5">IndexedDB &amp; Service Worker Cache for offline play</td>
                       <td className="px-3.5 py-2.5">Read-only download from colouring.faleiro.uk</td>
                     </tr>
                     <tr>
-                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Parent notice acceptance &amp; app version</td>
-                      <td className="px-3.5 py-2.5">Stored in on-device <code>localStorage</code> to remember consent &amp; refresh updates</td>
+                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Parent notice acceptance &amp; version</td>
+                      <td className="px-3.5 py-2.5">On-device <code>localStorage</code> only</td>
                       <td className="px-3.5 py-2.5 font-extrabold text-emerald-700">Never</td>
                     </tr>
                     <tr>
-                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Advertising, analytics &amp; tracking cookies</td>
+                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Android Internet &amp; Gallery Save</td>
+                      <td className="px-3.5 py-2.5">Downloads colouring sheets &amp; saves PNG to <code>Pictures/SnugPaint/</code> only when you tap Save</td>
+                      <td className="px-3.5 py-2.5 font-extrabold text-emerald-700">Never uploaded</td>
+                    </tr>
+                    <tr>
+                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Ad / analytics / tracking cookies</td>
                       <td className="px-3.5 py-2.5">Not used anywhere in SnugPaint</td>
                       <td className="px-3.5 py-2.5 font-extrabold text-emerald-700">None</td>
                     </tr>
@@ -206,14 +228,24 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
                 </table>
               </div>
               <p className="text-xs text-slate-500">
-                <strong>Managing or Deleting Local Data:</strong> Parents can clear all locally stored drawings, cached colouring sheets, and preferences at any time through your browser&rsquo;s &ldquo;Clear Site Data&rdquo; settings for <code>colouring.faleiro.uk</code> or Android App Settings &rarr; Storage &rarr; Clear Data.
+                <strong>Deleting Local Data:</strong> Clear all locally stored drawings and cached sheets anytime via browser &ldquo;Clear Site Data&rdquo; for <code>colouring.faleiro.uk</code> or Android Settings &rarr; Apps &rarr; SnugPaint &rarr; Storage &rarr; Clear Data. Questions or objections? Email{' '}
+                <a href="mailto:f021930c@gmail.com" className="font-bold text-orange-600 underline">
+                  f021930c@gmail.com
+                </a>
+                .
               </p>
             </>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end border-t border-slate-100 bg-slate-50/70 px-5 py-3">
+        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-3">
+          <a
+            href="mailto:f021930c@gmail.com"
+            className="text-xs font-bold text-slate-500 hover:text-orange-600 underline"
+          >
+            Contact: f021930c@gmail.com
+          </a>
           <button
             type="button"
             onClick={() => {
