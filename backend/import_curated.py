@@ -21,7 +21,6 @@ CATEGORY_META = {
     "space-robots": ("Space & Robots", "#3B82F6", "🚀", 6),
     "food-treats": ("Food & Treats", "#F43F5E", "🧁", 7),
     "toys-music": ("Toys & Music", "#F59E0B", "🧸", 8),
-    "bugs-butterflies": ("Bugs & Butterflies", "#EC4899", "🦋", 9),
 }
 
 

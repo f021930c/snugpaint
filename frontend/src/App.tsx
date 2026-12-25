@@ -4,7 +4,12 @@ import { getLocalCatalog, getSavedDrawingIds, requestPersistentStorage } from '.
 import { ensurePageCached, syncBookPages, syncBooks } from './storage/sync';
 import { HomeView } from './components/HomeView';
 import { ColouringWorkspace } from './components/ColouringWorkspace';
-import { LegalModal } from './components/LegalModal';
+import { LegalModal, type LegalTab } from './components/LegalModal';
+import {
+  CookieConsentModal,
+  hasParentCookieConsent,
+  saveParentCookieConsent,
+} from './components/CookieConsentModal';
 
 function parseRoute(pathname: string): { bookId: string | null; pageId: string | null } {
   const parts = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
@@ -36,6 +41,8 @@ export function App() {
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const [newCount, setNewCount] = useState(0);
   const [showLegal, setShowLegal] = useState(false);
+  const [legalInitialTab, setLegalInitialTab] = useState<LegalTab>('privacy');
+  const [showCookieConsent, setShowCookieConsent] = useState(() => !hasParentCookieConsent());
 
   const openBookById = useCallback(async (book: Book, targetPageId?: string | null) => {
     setActiveBook(book);
@@ -189,13 +196,35 @@ export function App() {
     setProgressVersion((v) => v + 1);
   }, []);
 
+  const handleAcceptCookieConsent = useCallback(() => {
+    saveParentCookieConsent();
+    setShowCookieConsent(false);
+  }, []);
+
   if (activePage) {
     return (
-      <ColouringWorkspace
-        page={activePage}
-        onBack={handleBackFromWorkspace}
-        onProgressSaved={handleProgressSaved}
-      />
+      <>
+        <ColouringWorkspace
+          page={activePage}
+          onBack={handleBackFromWorkspace}
+          onProgressSaved={handleProgressSaved}
+        />
+        {showCookieConsent && (
+          <CookieConsentModal
+            onAccept={handleAcceptCookieConsent}
+            onViewPolicy={() => {
+              setLegalInitialTab('data');
+              setShowLegal(true);
+            }}
+          />
+        )}
+        {showLegal && (
+          <LegalModal
+            initialTab={legalInitialTab}
+            onClose={() => setShowLegal(false)}
+          />
+        )}
+      </>
     );
   }
 
@@ -213,9 +242,26 @@ export function App() {
         onSelectBook={(b) => void handleSelectBook(b)}
         onSelectPage={handleSelectPage}
         onManualSync={() => void runBookSync()}
-        onOpenLegal={() => setShowLegal(true)}
+        onOpenLegal={() => {
+          setLegalInitialTab('privacy');
+          setShowLegal(true);
+        }}
       />
-      {showLegal && <LegalModal onClose={() => setShowLegal(false)} />}
+      {showCookieConsent && (
+        <CookieConsentModal
+          onAccept={handleAcceptCookieConsent}
+          onViewPolicy={() => {
+            setLegalInitialTab('data');
+            setShowLegal(true);
+          }}
+        />
+      )}
+      {showLegal && (
+        <LegalModal
+          initialTab={legalInitialTab}
+          onClose={() => setShowLegal(false)}
+        />
+      )}
     </>
   );
 }

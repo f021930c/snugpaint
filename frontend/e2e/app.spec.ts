@@ -24,9 +24,28 @@ for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto('/', { waitUntil: 'networkidle' });
 
+    // Verify Parent-Only Cookie Policy popup appears on first visit
+    const cookieModal = page.getByTestId('cookie-consent-modal');
+    await expect(cookieModal).toBeVisible();
+    await expect(cookieModal).toContainText(/PARENTS & GUARDIANS ONLY/i);
+    if (vp.name === 'desktop' || vp.name === 'mobile-portrait') {
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, `cookie-popup-${vp.name}.png`) });
+    }
+    if (vp.name === 'desktop') {
+      await page.getByTestId('cookie-policy-btn').click();
+      const legalModal = page.getByTestId('legal-modal');
+      await expect(legalModal).toBeVisible();
+      await expect(legalModal).not.toContainText('Note for Site Owner');
+      await expect(legalModal).not.toContainText('/admin');
+      await page.getByRole('button', { name: 'Done' }).click();
+      await expect(legalModal).toBeHidden();
+    }
+    await page.getByTestId('cookie-accept-btn').click();
+    await expect(cookieModal).toBeHidden();
+
     const bookCards = page.locator('[data-testid^="book-card-"]');
     await expect(bookCards.first()).toBeVisible();
-    expect(await bookCards.count()).toBe(9);
+    expect(await bookCards.count()).toBe(8);
     await expect(page.getByTestId('open-admin-btn')).toHaveCount(0);
 
     const overflowHome = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -104,7 +123,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.11');
+  expect((await verRes.json()).version).toBe('0.0.12');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);
@@ -118,6 +137,7 @@ test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline relo
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/category/animals/happy-piglet', { waitUntil: 'networkidle' });
+  await page.getByTestId('cookie-accept-btn').click();
   await expect(page.getByTestId('color-canvas')).toBeVisible();
   await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
 

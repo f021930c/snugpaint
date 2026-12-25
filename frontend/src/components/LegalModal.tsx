@@ -1,47 +1,59 @@
 import { useState } from 'react';
-import { Database, FileText, ShieldCheck, X } from 'lucide-react';
+import { Cookie, FileText, ShieldCheck, X } from 'lucide-react';
+
+export type LegalTab = 'privacy' | 'terms' | 'data';
 
 interface LegalModalProps {
   onClose: () => void;
+  initialTab?: LegalTab;
 }
 
-type Tab = 'privacy' | 'terms' | 'data';
-
-export function LegalModal({ onClose }: LegalModalProps) {
-  const [tab, setTab] = useState<Tab>('privacy');
+export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps) {
+  const [tab, setTab] = useState<LegalTab>(initialTab);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label="Legal, Privacy and Data Information"
+      aria-label="Parents, Privacy, Terms and Cookie Information"
       data-testid="legal-modal"
     >
-      <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div className="animate-snug-pop flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] bg-white shadow-2xl ring-1 ring-slate-200">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-6 w-6 text-emerald-600" />
-            <h2 className="text-lg sm:text-xl font-black text-slate-900">Parents &amp; Legal Info</h2>
+        <div className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-amber-50 via-rose-50 to-sky-50 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-xs">
+              <ShieldCheck className="h-6 w-6" />
+            </span>
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
+                Parents &amp; Legal Info
+              </h2>
+              <p className="text-xs font-semibold text-slate-500">
+                SnugPaint &bull; Effective December 2026
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close legal info"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-100 active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 overflow-x-auto">
+        <div className="flex gap-2 border-b border-slate-200 bg-slate-50/80 px-5 py-3 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setTab('privacy')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold whitespace-nowrap ${
-              tab === 'privacy' ? 'bg-orange-500 text-white shadow-xs' : 'bg-white text-slate-700 ring-1 ring-slate-200'
+            className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
+              tab === 'privacy'
+                ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
+                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
             }`}
           >
             <ShieldCheck className="h-4 w-4" />
@@ -50,8 +62,10 @@ export function LegalModal({ onClose }: LegalModalProps) {
           <button
             type="button"
             onClick={() => setTab('terms')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold whitespace-nowrap ${
-              tab === 'terms' ? 'bg-orange-500 text-white shadow-xs' : 'bg-white text-slate-700 ring-1 ring-slate-200'
+            className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
+              tab === 'terms'
+                ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
+                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
             }`}
           >
             <FileText className="h-4 w-4" />
@@ -60,12 +74,14 @@ export function LegalModal({ onClose }: LegalModalProps) {
           <button
             type="button"
             onClick={() => setTab('data')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold whitespace-nowrap ${
-              tab === 'data' ? 'bg-orange-500 text-white shadow-xs' : 'bg-white text-slate-700 ring-1 ring-slate-200'
+            className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-extrabold whitespace-nowrap transition active:scale-95 ${
+              tab === 'data'
+                ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-sm'
+                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
             }`}
           >
-            <Database className="h-4 w-4" />
-            Data Collection
+            <Cookie className="h-4 w-4" />
+            Cookies &amp; Data
           </button>
         </div>
 
@@ -77,23 +93,26 @@ export function LegalModal({ onClose }: LegalModalProps) {
                 Privacy Policy &amp; Children&rsquo;s Privacy Notice
               </h3>
               <p className="text-xs text-slate-500">
-                Applies to <strong>SnugPaint</strong> at <strong>colouring.faleiro.uk</strong> (&ldquo;the App&rdquo;). Designed for children aged 3–7 under parental supervision.
+                Applies to the <strong>SnugPaint</strong> web application (<strong>colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>) (&ldquo;the App&rdquo;). Designed for children aged 3–7 under parental or guardian supervision.
               </p>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc pl-5 space-y-2.5">
                 <li>
-                  <strong>Zero Personal Data Collected:</strong> We do not ask for, collect, store, or share names, email addresses, ages, photos, locations, or any personally identifiable information (PII) from children or parents.
+                  <strong>Zero Personal Data Collection:</strong> SnugPaint does not request, collect, store, process, sell, or share names, email addresses, dates of birth, photos, device identifiers, location data, or any other personally identifiable information (PII) from children or parents.
                 </li>
                 <li>
-                  <strong>No Accounts, No Ads, No Trackers:</strong> There is no user registration, no advertising, no in-app purchases, no third-party analytics, no social media plugins, and no behavioural profiling.
+                  <strong>No Accounts, No Ads, No Third-Party Trackers:</strong> There is no user registration, no advertising SDKs, no in-app purchases, no third-party analytics, no social media widgets, and no cross-site tracking or behavioural profiling.
                 </li>
                 <li>
-                  <strong>Children&rsquo;s Privacy Alignment:</strong> Because we knowingly collect zero personal data from any user, the App is designed to align with the UK Age Appropriate Design Code (Children&rsquo;s Code), UK/EU GDPR, and US COPPA principles.
+                  <strong>Children&rsquo;s Privacy Standards:</strong> By collecting zero personal information, SnugPaint is built to align with the UK Age Appropriate Design Code (Children&rsquo;s Code), UK &amp; EU GDPR, and US COPPA principles.
                 </li>
                 <li>
-                  <strong>No External Links in Kid Areas:</strong> The colouring workspace contains no outbound links or popups. All fonts, icons, and scripts are self-hosted on this server.
+                  <strong>Safe, Self-Contained Environment:</strong> All illustrations, scripts, and styling are served directly from <strong>colouring.faleiro.uk</strong>. The colouring workspace contains no outbound links, ads, or external popups.
                 </li>
                 <li>
-                  <strong>Standard Server Access Logs:</strong> Like any web server, our hosting infrastructure may temporarily process standard technical request metadata (such as IP address and requested file path) strictly to deliver the application and maintain security. Logs are not used to profile users and are not sold or shared with marketers.
+                  <strong>Essential Infrastructure Requests:</strong> When your device fetches colouring pages or app updates over the internet, standard HTTP transport metadata (such as IP address and requested asset URL) is transiently handled by the hosting and CDN infrastructure strictly to deliver content securely and prevent abuse. This data is never used for advertising or user profiling.
+                </li>
+                <li>
+                  <strong>Parental Control:</strong> Because all artwork stays exclusively on your own device, parents maintain complete control and can export or delete saved drawings at any time directly from the device.
                 </li>
               </ul>
             </>
@@ -105,23 +124,26 @@ export function LegalModal({ onClose }: LegalModalProps) {
                 Terms &amp; Conditions and Limitation of Liability
               </h3>
               <p className="text-xs text-slate-500">
-                By accessing or using <strong>colouring.faleiro.uk</strong>, a parent or legal guardian agrees to these terms on behalf of themselves and any child using the App.
+                By accessing or using <strong>SnugPaint</strong> on <strong>colouring.faleiro.uk</strong> or via the Android app, a parent or legal guardian agrees to these terms on behalf of themselves and any child using the App.
               </p>
-              <ul className="list-disc pl-5 space-y-2">
+              <ul className="list-disc pl-5 space-y-2.5">
                 <li>
-                  <strong>Free &ldquo;As-Is&rdquo; Service:</strong> This App is provided completely free of charge on an <em>&ldquo;AS IS&rdquo;</em> and <em>&ldquo;AS AVAILABLE&rdquo;</em> basis, without warranties of any kind (express or implied), including uninterrupted availability, error-free operation, or fitness for a particular purpose.
+                  <strong>Free &ldquo;As-Is&rdquo; Service:</strong> SnugPaint is provided free of charge on an <em>&ldquo;AS IS&rdquo;</em> and <em>&ldquo;AS AVAILABLE&rdquo;</em> basis without warranties of any kind, whether express or implied, including uninterrupted availability, error-free operation, or fitness for a particular purpose.
                 </li>
                 <li>
-                  <strong>Limitation of Liability:</strong> To the maximum extent permitted by applicable law, the operator and creator of <strong>colouring.faleiro.uk</strong> shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages—including loss of locally saved drawings, device storage eviction, or service downtime—arising out of or related to your use of or inability to use the App. Nothing in these terms excludes liability that cannot be excluded under applicable law (such as death or personal injury caused by negligence or fraud).
+                  <strong>Limitation of Liability:</strong> To the fullest extent permitted by applicable law, the operator of <strong>SnugPaint</strong> (<strong>colouring.faleiro.uk</strong>) shall not be liable for any direct, indirect, incidental, special, consequential, or punitive damages—including loss of locally saved artwork, browser storage eviction, device compatibility issues, or temporary service unavailability—arising out of your use of or inability to use the App. Nothing in these terms limits or excludes liability that cannot legally be excluded under applicable law (such as death or personal injury caused by negligence, or fraud).
                 </li>
                 <li>
-                  <strong>Parental Supervision:</strong> Parents and guardians are responsible for supervising their child&rsquo;s device usage, screen time, and any exported artwork files.
+                  <strong>Parental Supervision:</strong> Parents and guardians are solely responsible for supervising their child&rsquo;s device use, screen time, and any exported artwork files saved to the device.
                 </li>
                 <li>
-                  <strong>Local Artwork &amp; Backups:</strong> Coloured drawings are saved solely in your device&rsquo;s local browser storage. Browsers (especially Safari) may automatically clear local site data if storage is low or the site is not added to the Home Screen. Please use the Export (PNG) button to keep permanent copies of drawings you care about.
+                  <strong>Local Artwork &amp; Backups:</strong> Coloured drawings are stored strictly on your device in local browser/app storage. Operating systems or browsers (especially Safari) may automatically evict local site data when storage is low or if the site is not installed to the Home Screen. Use the <strong>Save PNG</strong> button to keep permanent copies of favourite drawings.
                 </li>
                 <li>
-                  <strong>Intellectual Property &amp; Acceptable Use:</strong> Bundled starter illustrations are original artwork provided for personal, home, and educational colouring. Do not attempt to abuse, overload, or gain unauthorized access to the server or admin area.
+                  <strong>Artwork Licence &amp; Acceptable Use:</strong> Colouring illustrations in SnugPaint are provided for personal, family, and non-commercial educational colouring. You agree not to scrape, redistribute commercially, abuse, overload, or attempt unauthorized access to the hosting infrastructure.
+                </li>
+                <li>
+                  <strong>Changes to the App or Terms:</strong> We may add new colouring pages, improve features, or update these terms from time to time. Continued use of the App after updates indicates acceptance by the parent or guardian.
                 </li>
               </ul>
             </>
@@ -130,53 +152,60 @@ export function LegalModal({ onClose }: LegalModalProps) {
           {tab === 'data' && (
             <>
               <h3 className="text-base font-black text-slate-900">
-                Data Collection &amp; Local Storage Disclosure
+                Cookie Policy &amp; Local Storage Disclosure
               </h3>
               <p>
-                Transparency matters. Here is the exact breakdown of what data exists and where it lives:
+                SnugPaint uses <strong>zero advertising, analytics, or tracking cookies</strong>. We only use strictly essential on-device browser storage so your child&rsquo;s drawings are saved safely and colouring pages work without an internet connection:
               </p>
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <div className="overflow-x-auto rounded-2xl border border-slate-200">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-slate-100 text-slate-800">
                     <tr>
-                      <th className="px-3 py-2 font-bold">Item</th>
-                      <th className="px-3 py-2 font-bold">Where Stored</th>
-                      <th className="px-3 py-2 font-bold">Sent to Server?</th>
+                      <th className="px-3.5 py-2.5 font-extrabold">Storage Item</th>
+                      <th className="px-3.5 py-2.5 font-extrabold">Purpose &amp; Location</th>
+                      <th className="px-3.5 py-2.5 font-extrabold">Sent to Server?</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     <tr>
-                      <td className="px-3 py-2">Child&rsquo;s coloured drawings &amp; progress</td>
-                      <td className="px-3 py-2">On-device IndexedDB only</td>
-                      <td className="px-3 py-2 font-bold text-emerald-700">Never</td>
+                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Child&rsquo;s coloured drawings &amp; previews</td>
+                      <td className="px-3.5 py-2.5">Saved locally in on-device IndexedDB so children can resume colouring</td>
+                      <td className="px-3.5 py-2.5 font-extrabold text-emerald-700">Never</td>
                     </tr>
                     <tr>
-                      <td className="px-3 py-2">Downloaded colouring sheets (for offline use)</td>
-                      <td className="px-3 py-2">On-device IndexedDB &amp; Service Worker Cache</td>
-                      <td className="px-3 py-2">Read-only download from colouring.faleiro.uk</td>
+                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Offline colouring pages &amp; app files</td>
+                      <td className="px-3.5 py-2.5">Cached in IndexedDB &amp; Service Worker Cache for offline use</td>
+                      <td className="px-3.5 py-2.5">Read-only download from colouring.faleiro.uk</td>
                     </tr>
                     <tr>
-                      <td className="px-3 py-2">Personal info, analytics, ad cookies</td>
-                      <td className="px-3 py-2">None</td>
-                      <td className="px-3 py-2 font-bold text-emerald-700">None collected</td>
+                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Parent notice acceptance &amp; app version</td>
+                      <td className="px-3.5 py-2.5">Stored in on-device <code>localStorage</code> to remember consent &amp; refresh updates</td>
+                      <td className="px-3.5 py-2.5 font-extrabold text-emerald-700">Never</td>
                     </tr>
                     <tr>
-                      <td className="px-3 py-2">Admin login cookie (site owner only)</td>
-                      <td className="px-3 py-2">HttpOnly cookie on /admin only</td>
-                      <td className="px-3 py-2">Only when owner logs into /admin</td>
+                      <td className="px-3.5 py-2.5 font-semibold text-slate-800">Advertising, analytics &amp; tracking cookies</td>
+                      <td className="px-3.5 py-2.5">Not used anywhere in SnugPaint</td>
+                      <td className="px-3.5 py-2.5 font-extrabold text-emerald-700">None</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               <p className="text-xs text-slate-500">
-                <strong>Deleting Local Data:</strong> You can erase all locally stored drawings and cached sheets at any time via your browser&rsquo;s &ldquo;Clear Site Data&rdquo; setting for <code>colouring.faleiro.uk</code>.
+                <strong>Managing or Deleting Local Data:</strong> Parents can clear all locally stored drawings, cached colouring sheets, and preferences at any time through your browser&rsquo;s &ldquo;Clear Site Data&rdquo; settings for <code>colouring.faleiro.uk</code> or Android App Settings &rarr; Storage &rarr; Clear Data.
               </p>
             </>
           )}
+        </div>
 
-          <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 border border-amber-200">
-            <strong>Note for Site Owner:</strong> These policies are carefully drafted for a free, zero-data children&rsquo;s web application, but they are provided for convenience and do not constitute formal legal advice from a qualified solicitor.
-          </p>
+        {/* Footer */}
+        <div className="flex justify-end border-t border-slate-100 bg-slate-50/70 px-5 py-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-2xl bg-slate-900 px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-slate-800 active:scale-95"
+          >
+            Done
+          </button>
         </div>
       </div>
     </div>

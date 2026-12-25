@@ -32,3 +32,56 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes snugPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes snugGradientFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes snugFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+.animate-snug-pop {
+  animation: snugPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-snug-gradient {
+  background-size: 220% 220%;
+  animation: snugGradientFlow 4.5s ease infinite;
+}
+
+.animate-snug-float {
+  animation: snugFloat 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-snug-pop,
+  .animate-snug-gradient,
+  .animate-snug-float {
+    animation: none;
+  }
+}
