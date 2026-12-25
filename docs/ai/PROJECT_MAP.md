@@ -26,8 +26,7 @@
 │   │   ├── processor.py                # Adaptive line-art normalization (PNG/PDF) + SHA-256 hashing
 │   │   ├── catalog.py                  # Atomic catalog.json management & soft-withdraw
 │   │   └── watcher.py                  # Background data/inbox/ watchdog importer
-│   ├── build_clean_library.py          # Generates 8 categories x 3 unique smooth-Bezier SVG storybook drawings (24 zero-repetition pages)
-│   ├── import_curated.py               # Imports custom studio illustrations from data/curated/<category>/*.png
+│   ├── import_curated.py               # Imports Nano Banana 3 studio illustrations from data/curated/<category>/*.jpg|png
 │   └── tests/
 │       └── test_api.py                 # Backend pytest suite (isolated temp data dir)
 ├── android/                            # SnugPaint Android TWA / Play Store wrapper (uk.faleiro.snugpaint)

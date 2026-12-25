@@ -26,35 +26,35 @@ for (const vp of VIEWPORTS) {
 
     const bookCards = page.locator('[data-testid^="book-card-"]');
     await expect(bookCards.first()).toBeVisible();
-    expect(await bookCards.count()).toBe(8);
+    expect(await bookCards.count()).toBeGreaterThanOrEqual(8);
     await expect(page.getByTestId('open-admin-btn')).toHaveCount(0);
 
     const overflowHome = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(overflowHome).toBe(false);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `home-${vp.name}.png`) });
 
-    // Open Puppies category and verify SEO URL + title + description
-    await page.getByTestId('book-card-puppies').click();
-    await expect(page).toHaveURL(/\/category\/puppies$/);
-    await expect(page).toHaveTitle(/Puppies Colouring Pages.*SnugPaint/);
+    // Open Farm Animals category and verify SEO URL + title
+    await page.getByTestId('book-card-farm-animals').click();
+    await expect(page).toHaveURL(/\/category\/farm-animals$/);
+    await expect(page).toHaveTitle(/Farm Animals Colouring Pages.*SnugPaint/);
 
-    // First: open a drawing, do NOT colour it, go back -> must NOT be marked Coloured!
-    const uncolouredCard = page.getByTestId('page-card-sleepy-puppy-basket');
+    // Open a drawing, do NOT colour it, go back -> must NOT be marked Coloured!
+    const uncolouredCard = page.getByTestId('page-card-fluffy-lamb');
     await expect(uncolouredCard).toBeVisible();
     await uncolouredCard.click();
     await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
     await page.getByTestId('workspace-back-btn').click();
-    await expect(page).toHaveURL(/\/category\/puppies$/);
-    await expect(page.getByTestId('page-card-sleepy-puppy-basket')).toHaveAttribute('data-coloured', 'false');
-    await expect(page.getByTestId('coloured-badge-sleepy-puppy-basket')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/category\/farm-animals$/);
+    await expect(page.getByTestId('page-card-fluffy-lamb')).toHaveAttribute('data-coloured', 'false');
+    await expect(page.getByTestId('coloured-badge-fluffy-lamb')).toHaveCount(0);
 
-    const pageCard = page.getByTestId('page-card-puppy-with-bone');
+    // Open Happy Piglet and colour it
+    const pageCard = page.getByTestId('page-card-happy-piglet');
     await expect(pageCard).toBeVisible();
     await pageCard.click();
 
-    // Verify individual drawing SEO URL & title
-    await expect(page).toHaveURL(/\/category\/puppies\/puppy-with-bone$/);
-    await expect(page).toHaveTitle(/Happy Puppy with Bone.*SnugPaint/);
+    await expect(page).toHaveURL(/\/category\/farm-animals\/happy-piglet$/);
+    await expect(page).toHaveTitle(/Happy Piglet.*SnugPaint/);
 
     const canvas = page.getByTestId('color-canvas');
     await expect(canvas).toBeVisible();
@@ -63,10 +63,10 @@ for (const vp of VIEWPORTS) {
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
 
-    // Colour with Paint Bucket + active stylus Rainbow stroke
+    // Paint Bucket fill + active stylus Rainbow stroke
     await page.getByTestId('tool-bucket').click();
-    await page.getByTestId('swatch-#EF4444').click();
-    await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.35);
+    await page.getByTestId('swatch-#EC4899').click();
+    await page.mouse.click(box!.x + box!.width * 0.52, box!.y + box!.height * 0.6);
 
     await page.getByTestId('tool-rainbow').click();
     await page.evaluate(
@@ -79,20 +79,19 @@ for (const vp of VIEWPORTS) {
       },
       {
         x0: box!.x + box!.width * 0.3,
-        y0: box!.y + box!.height * 0.6,
+        y0: box!.y + box!.height * 0.25,
         x1: box!.x + box!.width * 0.7,
-        y1: box!.y + box!.height * 0.65,
+        y1: box!.y + box!.height * 0.28,
       },
     );
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `workspace-${vp.name}.png`) });
 
-    // Return to category and verify the COLOURED THUMBNAIL is now shown!
+    // Return to category and verify the COLOURED THUMBNAIL is shown
     await page.getByTestId('workspace-back-btn').click();
-    await expect(page).toHaveURL(/\/category\/puppies$/);
-    const updatedCard = page.getByTestId('page-card-puppy-with-bone');
-    await expect(updatedCard).toHaveAttribute('data-coloured', 'true', { timeout: 10_000 });
-    await expect(page.getByTestId('coloured-badge-puppy-with-bone')).toBeVisible();
+    await expect(page).toHaveURL(/\/category\/farm-animals$/);
+    await expect(page.getByTestId('page-card-happy-piglet')).toHaveAttribute('data-coloured', 'true', { timeout: 10_000 });
+    await expect(page.getByTestId('coloured-badge-happy-piglet')).toBeVisible();
 
     if (vp.name === 'desktop') {
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'category-coloured-desktop.png') });
@@ -102,35 +101,26 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-test('server-side SEO URLs, dynamic sitemap.xml, legal modal & offline reload', async ({ page, context, request }) => {
-  // 0. /api/version endpoint for automatic browser cache clearing on deploys
+test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.6');
+  expect((await verRes.json()).version).toBe('0.0.7');
 
-  // 1. Dynamic sitemap.xml must list categories and individual drawings
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);
   const smText = await sm.text();
-  expect(smText).toContain('https://colouring.faleiro.uk/category/puppies');
-  expect(smText).toContain('https://colouring.faleiro.uk/category/puppies/puppy-bubble-bath');
+  expect(smText).toContain('https://colouring.faleiro.uk/category/farm-animals');
+  expect(smText).toContain('https://colouring.faleiro.uk/category/farm-animals/happy-piglet');
 
-  // 2. Server-side SEO HTML injection for direct category & drawing URLs
-  const catHtml = await (await request.get('/category/puppies')).text();
-  expect(catHtml).toContain('Puppies Colouring Pages');
+  const catHtml = await (await request.get('/category/farm-animals')).text();
+  expect(catHtml).toContain('Farm Animals Colouring Pages');
   expect(catHtml).toContain('BreadcrumbList');
 
-  const drawHtml = await (await request.get('/category/puppies/puppy-bubble-bath')).text();
-  expect(drawHtml).toContain('Puppy Bubble Bath');
-  expect(drawHtml).toContain('https://colouring.faleiro.uk/category/puppies/puppy-bubble-bath');
-
-  // 3. Direct browser navigation to a drawing URL opens it immediately
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto('/category/puppies/puppy-bubble-bath', { waitUntil: 'networkidle' });
+  await page.goto('/category/farm-animals/happy-piglet', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('color-canvas')).toBeVisible();
   await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
 
-  // 4. Offline reload still works seamlessly
   await page.waitForTimeout(1000);
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });

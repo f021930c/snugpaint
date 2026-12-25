@@ -13,14 +13,15 @@ from app.processor import process_line_art_bytes
 CURATED_DIR = DATA_DIR / "curated"
 
 CATEGORY_META = {
-    "puppies": ("Puppies", "#F59E0B", "🐶", 1),
-    "kittens": ("Kittens", "#FF8C42", "🐱", 2),
-    "dinosaurs": ("Dinosaurs", "#22C55E", "🦕", 3),
-    "ocean-friends": ("Ocean Friends", "#0284C7", "🐳", 4),
-    "space-rockets": ("Space & Rockets", "#3B82F6", "🚀", 5),
-    "magic-castles": ("Magic Castles", "#9333EA", "🏰", 6),
-    "vehicles-trains": ("Vehicles & Trains", "#EF4444", "🚂", 7),
-    "unicorns-fairies": ("Unicorns & Fairies", "#EC4899", "🦄", 8),
+    "farm-animals": ("Farm Animals", "#16A34A", "🐮", 1),
+    "puppies": ("Puppies", "#F59E0B", "🐶", 2),
+    "kittens": ("Kittens", "#FF8C42", "🐱", 3),
+    "dinosaurs": ("Dinosaurs", "#22C55E", "🦕", 4),
+    "ocean-friends": ("Ocean Friends", "#0284C7", "🐳", 5),
+    "space-rockets": ("Space & Rockets", "#3B82F6", "🚀", 6),
+    "magic-castles": ("Magic Castles", "#9333EA", "🏰", 7),
+    "vehicles-trains": ("Vehicles & Trains", "#EF4444", "🚂", 8),
+    "unicorns-fairies": ("Unicorns & Fairies", "#EC4899", "🦄", 9),
 }
 
 
@@ -87,7 +88,7 @@ def clean_and_import() -> tuple[int, int]:
     books.sort(key=lambda b: b["order"])
     catalog = {
         "schemaVersion": 1,
-        "catalogVersion": 3,
+        "catalogVersion": 5,
         "updatedAt": now,
         "books": books,
         "pages": pages,
