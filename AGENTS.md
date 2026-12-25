@@ -29,3 +29,4 @@
 4. **Record settled choices in `DECISIONS.md`** as soon as the user confirms a tech stack, UX, or architectural choice.
 5. **Respect `STATUS` tags:** Items marked `PROPOSED` are not final until the user confirms them; once confirmed, flip to `CONFIRMED` and log in `DECISIONS.md`.
 6. **Minimal Versioning & Signatures:** Increment versions minimally (`0.0.1` → `0.0.2` → `0.0.3`) in `VERSION` & `frontend/package.json` with annotated git tags; never commit private Play Store keystores (`*.keystore`, `*.jks`, `secrets/`).
+7. **Strict Artwork Uniqueness (Never Repeat Across Categories):** Every colouring illustration must be 100% unique and belong to **one category only** — never duplicate, reuse, or place the same or similar drawing in multiple categories (`import_curated.py` enforces SHA-256 & slug deduplication globally).

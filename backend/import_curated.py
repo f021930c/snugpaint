@@ -33,6 +33,8 @@ def clean_and_import() -> tuple[int, int]:
 
     books = []
     pages = []
+    seen_hashes = set()
+    seen_page_ids = set()
     now = datetime.now(timezone.utc).isoformat()
 
     if not CURATED_DIR.exists():
@@ -53,15 +55,23 @@ def clean_and_import() -> tuple[int, int]:
 
         cover_url = None
         cover_sha = None
+        cat_count = 0
 
-        for idx, img_path in enumerate(img_files):
+        for img_path in img_files:
             raw = img_path.read_bytes()
             assets = process_line_art_bytes(raw)
-            if idx == 0:
+            page_id = slugify(img_path.stem)
+
+            # Enforce strict global uniqueness: never repeat an image or slug across categories!
+            if assets["lineArtSha256"] in seen_hashes or page_id in seen_page_ids:
+                continue
+            seen_hashes.add(assets["lineArtSha256"])
+            seen_page_ids.add(page_id)
+
+            if cover_url is None:
                 cover_url = assets["thumbUrl"]
                 cover_sha = assets["thumbSha256"]
 
-            page_id = slugify(img_path.stem)
             page_title = img_path.stem.replace("-", " ").replace("_", " ").title()
             pages.append({
                 "id": page_id,
@@ -74,6 +84,10 @@ def clean_and_import() -> tuple[int, int]:
                 "updatedAt": now,
                 **assets,
             })
+            cat_count += 1
+
+        if cat_count == 0:
+            continue
 
         books.append({
             "id": cat_id,
