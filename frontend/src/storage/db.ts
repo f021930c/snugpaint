@@ -28,6 +28,7 @@ interface ColouringDB extends DBSchema {
     value: {
       pageId: string;
       blob: Blob;
+      previewBlob?: Blob;
       updatedAt: number;
     };
   };
@@ -37,23 +38,13 @@ let dbPromise: Promise<IDBPDatabase<ColouringDB>> | null = null;
 
 export function getDB(): Promise<IDBPDatabase<ColouringDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<ColouringDB>('kids-colouring-studio', 1, {
+    dbPromise = openDB<ColouringDB>('snugpaint-studio', 1, {
       upgrade(db) {
-        if (!db.objectStoreNames.contains('meta')) {
-          db.createObjectStore('meta', { keyPath: 'key' });
-        }
-        if (!db.objectStoreNames.contains('books')) {
-          db.createObjectStore('books', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains('pages')) {
-          db.createObjectStore('pages', { keyPath: 'id' });
-        }
-        if (!db.objectStoreNames.contains('assets')) {
-          db.createObjectStore('assets', { keyPath: 'url' });
-        }
-        if (!db.objectStoreNames.contains('drawings')) {
-          db.createObjectStore('drawings', { keyPath: 'pageId' });
-        }
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+        if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('pages')) db.createObjectStore('pages', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('assets')) db.createObjectStore('assets', { keyPath: 'url' });
+        if (!db.objectStoreNames.contains('drawings')) db.createObjectStore('drawings', { keyPath: 'pageId' });
       },
     });
   }
@@ -92,9 +83,6 @@ export async function hasVerifiedAsset(url: string, sha256?: string | null): Pro
   return true;
 }
 
-/**
- * Atomically commit a book and its optional cover asset in a single IndexedDB transaction.
- */
 export async function saveBookAtomic(
   book: Book,
   coverAsset?: { url: string; sha256: string; blob: Blob } | null,
@@ -108,10 +96,6 @@ export async function saveBookAtomic(
   await tx.done;
 }
 
-/**
- * Atomically commit a page and all its verified assets in a single IndexedDB transaction
- * so an illustration is never half-installed.
- */
 export async function savePageAtomic(
   page: PageItem,
   assets: Array<{ url: string; sha256: string; blob: Blob }>,
@@ -126,15 +110,31 @@ export async function savePageAtomic(
   await tx.done;
 }
 
-export async function saveDrawingProgress(pageId: string, blob: Blob): Promise<void> {
+export async function replaceLocalBooks(books: Book[]): Promise<void> {
   const db = await getDB();
-  await db.put('drawings', { pageId, blob, updatedAt: Date.now() });
+  const tx = db.transaction('books', 'readwrite');
+  await tx.store.clear();
+  for (const b of books) {
+    await tx.store.put(b);
+  }
+  await tx.done;
+}
+
+export async function saveDrawingProgress(pageId: string, blob: Blob, previewBlob?: Blob): Promise<void> {
+  const db = await getDB();
+  await db.put('drawings', { pageId, blob, previewBlob, updatedAt: Date.now() });
 }
 
 export async function loadDrawingProgress(pageId: string): Promise<Blob | null> {
   const db = await getDB();
   const rec = await db.get('drawings', pageId);
   return rec ? rec.blob : null;
+}
+
+export async function loadDrawingPreview(pageId: string): Promise<Blob | null> {
+  const db = await getDB();
+  const rec = await db.get('drawings', pageId);
+  return rec?.previewBlob || null;
 }
 
 export async function getSavedDrawingIds(): Promise<Set<string>> {

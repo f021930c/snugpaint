@@ -3,6 +3,7 @@ import {
   getLocalCatalog,
   getSavedDrawingIds,
   hasVerifiedAsset,
+  replaceLocalBooks,
   saveBookAtomic,
   savePageAtomic,
 } from './db';
@@ -72,11 +73,11 @@ export async function syncBooks(): Promise<BooksSyncResult> {
   const prevIds = new Set(localBefore.books.map((b) => b.id));
   let addedCount = 0;
 
-  // Save book metadata immediately so all 50 categories render without waiting for covers
+  // Replace local book index cleanly so removed repetitive books don't linger
   for (const book of serverBooks) {
     if (!prevIds.has(book.id)) addedCount += 1;
-    await saveBookAtomic(book, null);
   }
+  await replaceLocalBooks(serverBooks);
 
   // Background-cache covers in small batches of 6
   const queue = [...serverBooks];

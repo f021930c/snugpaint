@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       // Next-launch activation: never reloads mid-drawing!
       registerType: 'prompt',
-      includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'robots.txt', 'sitemap.xml'],
+      includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'robots.txt'],
       manifest: {
         id: '/',
         name: 'SnugPaint — Kids Colouring',

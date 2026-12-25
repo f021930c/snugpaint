@@ -277,6 +277,26 @@ export class ColouringEngine {
     return new Promise((resolve) => out.toBlob((blob) => resolve(blob), 'image/png'));
   }
 
+  /**
+   * Compact flattened preview (white paper + child's colours + crisp black outlines)
+   * shown directly in the category grid so kids immediately see which pages they've coloured!
+   */
+  exportPreviewThumbBlob(maxSide = 360): Promise<Blob | null> {
+    const scale = Math.min(1, maxSide / Math.max(this.width, this.height));
+    const tw = Math.max(1, Math.round(this.width * scale));
+    const th = Math.max(1, Math.round(this.height * scale));
+    const out = document.createElement('canvas');
+    out.width = tw;
+    out.height = th;
+    const ctx = out.getContext('2d');
+    if (!ctx) return Promise.resolve(null);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, tw, th);
+    ctx.drawImage(this.colorCanvas, 0, 0, tw, th);
+    ctx.drawImage(this.lineArtCanvas, 0, 0, tw, th);
+    return new Promise((resolve) => out.toBlob((blob) => resolve(blob), 'image/png'));
+  }
+
   private pushHistory(): void {
     const snap = this.colorCtx.getImageData(0, 0, this.width, this.height);
     if (this.historyIndex < this.history.length - 1) {

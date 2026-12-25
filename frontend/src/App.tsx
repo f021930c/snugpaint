@@ -6,16 +6,72 @@ import { HomeView } from './components/HomeView';
 import { ColouringWorkspace } from './components/ColouringWorkspace';
 import { LegalModal } from './components/LegalModal';
 
+function parseRoute(pathname: string): { bookId: string | null; pageId: string | null } {
+  const parts = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  if (parts[0] === 'category' && parts[1]) {
+    return {
+      bookId: decodeURIComponent(parts[1]),
+      pageId: parts[2] ? decodeURIComponent(parts[2]) : null,
+    };
+  }
+  return { bookId: null, pageId: null };
+}
+
+function updateSeoHead(title: string, description: string, canonicalPath: string) {
+  document.title = title;
+  let metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) metaDesc.setAttribute('content', description);
+  let canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) canonical.setAttribute('href', `https://colouring.faleiro.uk${canonicalPath}`);
+}
+
 export function App() {
   const [books, setBooks] = useState<Book[]>([]);
   const [activeBook, setActiveBook] = useState<Book | null>(null);
   const [bookPages, setBookPages] = useState<PageItem[]>([]);
   const [loadingPages, setLoadingPages] = useState(false);
   const [savedDrawingIds, setSavedDrawingIds] = useState<Set<string>>(new Set());
+  const [progressVersion, setProgressVersion] = useState(0);
   const [activePage, setActivePage] = useState<PageItem | null>(null);
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const [newCount, setNewCount] = useState(0);
   const [showLegal, setShowLegal] = useState(false);
+
+  const openBookById = useCallback(async (book: Book, targetPageId?: string | null) => {
+    setActiveBook(book);
+    setLoadingPages(true);
+    try {
+      const pages = await syncBookPages(book.id);
+      setBookPages(pages);
+      if (targetPageId) {
+        const match = pages.find((p) => p.id === targetPageId) || null;
+        if (match) {
+          void ensurePageCached(match);
+          setActivePage(match);
+        }
+      }
+    } finally {
+      setLoadingPages(false);
+    }
+  }, []);
+
+  const syncRouteWithState = useCallback(
+    async (availableBooks: Book[]) => {
+      const { bookId, pageId } = parseRoute(window.location.pathname);
+      if (!bookId) {
+        setActivePage(null);
+        setActiveBook(null);
+        setBookPages([]);
+        return;
+      }
+      const foundBook = availableBooks.find((b) => b.id === bookId);
+      if (foundBook) {
+        if (!pageId) setActivePage(null);
+        await openBookById(foundBook, pageId);
+      }
+    },
+    [openBookById],
+  );
 
   const runBookSync = useCallback(async () => {
     setSyncState('syncing');
@@ -29,22 +85,24 @@ export function App() {
     } else {
       setSyncState('synced');
     }
+    return result.books;
   }, []);
 
   useEffect(() => {
-    // 1. Hydrate books immediately from IndexedDB (zero-wait offline boot)
-    Promise.all([getLocalCatalog(), getSavedDrawingIds()]).then(([local, saved]) => {
-      setSavedDrawingIds(saved);
-      if (local.books.length > 0) setBooks(local.books);
-    });
-
-    // 2. Request persistent storage to help protect drawings from Safari/browser eviction
     void requestPersistentStorage();
 
-    // 3. Sync lightweight 50-book index
-    void runBookSync();
+    Promise.all([getLocalCatalog(), getSavedDrawingIds()]).then(async ([local, saved]) => {
+      setSavedDrawingIds(saved);
+      if (local.books.length > 0) {
+        setBooks(local.books);
+        await syncRouteWithState(local.books);
+      }
+      const freshBooks = await runBookSync();
+      if (local.books.length === 0 && freshBooks.length > 0) {
+        await syncRouteWithState(freshBooks);
+      }
+    });
 
-    // 4. Re-sync on reconnect or return to foreground
     const onOnline = () => void runBookSync();
     const onVisible = () => {
       if (document.visibilityState === 'visible') void runBookSync();
@@ -55,42 +113,87 @@ export function App() {
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [runBookSync]);
+  }, [runBookSync, syncRouteWithState]);
 
-  const handleSelectBook = useCallback(async (book: Book | null) => {
-    setActiveBook(book);
-    if (!book) {
-      setBookPages([]);
-      return;
+  // Handle browser Back / Forward buttons cleanly
+  useEffect(() => {
+    const onPopState = () => {
+      void syncRouteWithState(books);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [books, syncRouteWithState]);
+
+  // Keep SEO title, meta description & canonical URL synced with current route
+  useEffect(() => {
+    if (activePage && activeBook) {
+      updateSeoHead(
+        `${activePage.title} — Free ${activeBook.title} Colouring Page | SnugPaint`,
+        `Colour ${activePage.title} online for free in SnugPaint! Clean, ad-free ${activeBook.title.toLowerCase()} colouring drawing for children aged 3 to 7 with finger touch and active stylus.`,
+        `/category/${encodeURIComponent(activeBook.id)}/${encodeURIComponent(activePage.id)}`,
+      );
+    } else if (activeBook) {
+      updateSeoHead(
+        `${activeBook.title} Colouring Pages — Free Kids Colouring Book | SnugPaint`,
+        `Explore free, ad-free ${activeBook.title.toLowerCase()} colouring pages for kids aged 3 to 7 on SnugPaint. Works offline on tablets, phones, and Android.`,
+        `/category/${encodeURIComponent(activeBook.id)}`,
+      );
+    } else {
+      updateSeoHead(
+        'SnugPaint — Free Ad-Free Kids Colouring App (Ages 3–7)',
+        'SnugPaint is a 100% free, ad-free, offline-first colouring app for children aged 3 to 7. Colour clean storybook drawings with finger touch or active stylus on web and Android.',
+        '/',
+      );
     }
-    setLoadingPages(true);
-    try {
-      const pages = await syncBookPages(book.id);
-      setBookPages(pages);
-    } finally {
-      setLoadingPages(false);
-    }
-  }, []);
+  }, [activeBook, activePage]);
+
+  const handleSelectBook = useCallback(
+    async (book: Book | null) => {
+      if (!book) {
+        window.history.pushState(null, '', '/');
+        setActiveBook(null);
+        setBookPages([]);
+        return;
+      }
+      window.history.pushState(null, '', `/category/${encodeURIComponent(book.id)}`);
+      await openBookById(book, null);
+    },
+    [openBookById],
+  );
 
   const handleSelectPage = useCallback((page: PageItem) => {
     void ensurePageCached(page);
+    window.history.pushState(
+      null,
+      '',
+      `/category/${encodeURIComponent(page.bookId)}/${encodeURIComponent(page.id)}`,
+    );
     setActivePage(page);
   }, []);
 
+  const handleBackFromWorkspace = useCallback(() => {
+    if (activeBook) {
+      window.history.pushState(null, '', `/category/${encodeURIComponent(activeBook.id)}`);
+    } else {
+      window.history.pushState(null, '', '/');
+    }
+    setActivePage(null);
+  }, [activeBook]);
+
   const handleProgressSaved = useCallback((pageId: string) => {
     setSavedDrawingIds((prev) => {
-      if (prev.has(pageId)) return prev;
       const next = new Set(prev);
       next.add(pageId);
       return next;
     });
+    setProgressVersion((v) => v + 1);
   }, []);
 
   if (activePage) {
     return (
       <ColouringWorkspace
         page={activePage}
-        onBack={() => setActivePage(null)}
+        onBack={handleBackFromWorkspace}
         onProgressSaved={handleProgressSaved}
       />
     );
@@ -104,6 +207,7 @@ export function App() {
         bookPages={bookPages}
         loadingPages={loadingPages}
         savedDrawingIds={savedDrawingIds}
+        progressVersion={progressVersion}
         syncState={syncState}
         newCount={newCount}
         onSelectBook={(b) => void handleSelectBook(b)}

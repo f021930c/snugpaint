@@ -77,9 +77,12 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   const persistProgress = useCallback(async () => {
     const engine = engineRef.current;
     if (!engine) return;
-    const blob = await engine.exportColorLayerBlob();
+    const [blob, previewBlob] = await Promise.all([
+      engine.exportColorLayerBlob(),
+      engine.exportPreviewThumbBlob(360),
+    ]);
     if (blob) {
-      await saveDrawingProgress(page.id, blob);
+      await saveDrawingProgress(page.id, blob, previewBlob || undefined);
       onProgressSaved(page.id);
     }
   }, [page.id, onProgressSaved]);

@@ -26,8 +26,8 @@
 │   │   ├── processor.py                # Adaptive line-art normalization (PNG/PDF) + SHA-256 hashing
 │   │   ├── catalog.py                  # Atomic catalog.json management & soft-withdraw
 │   │   └── watcher.py                  # Background data/inbox/ watchdog importer
-│   ├── generate_library.py             # Generates 50 categories x 52 crisp drawings = 2,600 pages + covers + Peek previews
-│   ├── seed_starter_books.py           # Legacy 4-book starter seeder
+│   ├── build_clean_library.py          # Generates 8 categories x 3 unique smooth-Bezier SVG storybook drawings (24 zero-repetition pages)
+│   ├── import_curated.py               # Imports custom studio illustrations from data/curated/<category>/*.png
 │   └── tests/
 │       └── test_api.py                 # Backend pytest suite (isolated temp data dir)
 ├── android/                            # SnugPaint Android TWA / Play Store wrapper (uk.faleiro.snugpaint)

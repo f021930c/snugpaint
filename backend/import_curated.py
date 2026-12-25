@@ -1,0 +1,101 @@
+"""
+Imports clean, studio-quality curated colouring illustrations from /root/data/curated/<category>/*.png
+into SnugPaint's immutable asset store and atomic data/catalog.json.
+Removes all old repetitive geometric drawings cleanly.
+"""
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.catalog import save_catalog, slugify
+from app.config import ASSETS_DIR, DATA_DIR
+from app.processor import process_line_art_bytes
+
+CURATED_DIR = DATA_DIR / "curated"
+
+CATEGORY_META = {
+    "puppies": ("Puppies", "#F59E0B", "🐶", 1),
+    "kittens": ("Kittens", "#FF8C42", "🐱", 2),
+    "dinosaurs": ("Dinosaurs", "#22C55E", "🦕", 3),
+    "ocean-friends": ("Ocean Friends", "#0284C7", "🐳", 4),
+    "space-rockets": ("Space & Rockets", "#3B82F6", "🚀", 5),
+    "magic-castles": ("Magic Castles", "#9333EA", "🏰", 6),
+    "vehicles-trains": ("Vehicles & Trains", "#EF4444", "🚂", 7),
+    "unicorns-fairies": ("Unicorns & Fairies", "#EC4899", "🦄", 8),
+}
+
+
+def clean_and_import() -> tuple[int, int]:
+    # Wipe old repetitive geometric assets
+    for f in ASSETS_DIR.glob("*"):
+        if f.is_file():
+            f.unlink()
+
+    books = []
+    pages = []
+    now = datetime.now(timezone.utc).isoformat()
+
+    if not CURATED_DIR.exists():
+        raise RuntimeError(f"Curated directory not found: {CURATED_DIR}")
+
+    for cat_dir in sorted(p for p in CURATED_DIR.iterdir() if p.is_dir()):
+        cat_id = slugify(cat_dir.name)
+        title, color, emoji, order = CATEGORY_META.get(
+            cat_id,
+            (cat_dir.name.replace("-", " ").title(), "#FF7A59", "🎨", 50),
+        )
+
+        img_files = sorted(
+            f for f in cat_dir.iterdir() if f.is_file() and f.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}
+        )
+        if not img_files:
+            continue
+
+        cover_url = None
+        cover_sha = None
+
+        for idx, img_path in enumerate(img_files):
+            raw = img_path.read_bytes()
+            assets = process_line_art_bytes(raw)
+            if idx == 0:
+                cover_url = assets["thumbUrl"]
+                cover_sha = assets["thumbSha256"]
+
+            page_id = slugify(img_path.stem)
+            page_title = img_path.stem.replace("-", " ").replace("_", " ").title()
+            pages.append({
+                "id": page_id,
+                "bookId": cat_id,
+                "title": page_title,
+                "ageBand": "3-7",
+                "version": 1,
+                "withdrawn": False,
+                "createdAt": now,
+                "updatedAt": now,
+                **assets,
+            })
+
+        books.append({
+            "id": cat_id,
+            "title": title,
+            "color": color,
+            "emoji": emoji,
+            "coverUrl": cover_url,
+            "coverSha256": cover_sha,
+            "order": order,
+        })
+
+    books.sort(key=lambda b: b["order"])
+    catalog = {
+        "schemaVersion": 1,
+        "catalogVersion": 3,
+        "updatedAt": now,
+        "books": books,
+        "pages": pages,
+    }
+    save_catalog(catalog)
+    return len(books), len(pages)
+
+
+if __name__ == "__main__":
+    b_count, p_count = clean_and_import()
+    print(f"Imported {p_count} unique studio-quality drawings across {b_count} categories!")
