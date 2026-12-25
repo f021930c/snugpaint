@@ -1,7 +1,7 @@
 # Release, Versioning & Google Play Store Signing Guide
 
-**App Name:** TintaBop (`uk.faleiro.tintabop`)  
-**Current Version:** `0.0.2`  
+**App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
+**Current Version:** `0.0.3`  
 **Last Updated:** 2026-12-25
 
 ## 1. Minimal Semantic Versioning (GitHub)

@@ -12,7 +12,7 @@ CURRENT="$(cat VERSION | tr -d '[:space:]')"
 IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
 NEXT="${MAJOR}.${MINOR}.$((PATCH + 1))"
 
-echo "==> Bumping TintaBop version: ${CURRENT} -> ${NEXT}"
+echo "==> Bumping SnugPaint version: ${CURRENT} -> ${NEXT}"
 echo "$NEXT" > VERSION
 
 node -e "
@@ -31,7 +31,7 @@ echo "==> Running backend pytest..."
 echo "==> Committing & tagging v${NEXT}..."
 git add -A
 git commit -m "release: v${NEXT} — ${MSG}"
-git tag -a "v${NEXT}" -m "TintaBop v${NEXT} — ${MSG}"
+git tag -a "v${NEXT}" -m "SnugPaint v${NEXT} — ${MSG}"
 
 if git remote get-url origin >/dev/null 2>&1; then
   echo "==> Pushing main and tag v${NEXT} to GitHub..."
@@ -40,4 +40,4 @@ else
   echo "==> No git remote 'origin' configured yet. Tag v${NEXT} created locally."
 fi
 
-echo "==> Done! TintaBop v${NEXT} is ready."
+echo "==> Done! SnugPaint v${NEXT} is ready."

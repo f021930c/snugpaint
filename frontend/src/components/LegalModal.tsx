@@ -77,7 +77,7 @@ export function LegalModal({ onClose }: LegalModalProps) {
                 Privacy Policy &amp; Children&rsquo;s Privacy Notice
               </h3>
               <p className="text-xs text-slate-500">
-                Applies to <strong>TintaBop</strong> at <strong>colouring.faleiro.uk</strong> (&ldquo;the App&rdquo;). Designed for children aged 3–7 under parental supervision.
+                Applies to <strong>SnugPaint</strong> at <strong>colouring.faleiro.uk</strong> (&ldquo;the App&rdquo;). Designed for children aged 3–7 under parental supervision.
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
