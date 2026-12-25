@@ -29,13 +29,13 @@ export async function clearAppCachesPreservingDrawings(): Promise<void> {
     // Ignore if DB not initialized yet
   }
 
-  // 3. Tell any waiting Service Worker to update cleanly
+  // 3. Unregister stale Service Workers so updated routing/denylist rules take effect immediately
   if ('serviceWorker' in navigator) {
     try {
       const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map((r) => r.update()));
+      await Promise.all(regs.map((r) => r.unregister()));
     } catch {
-      // Ignore offline SW update failure
+      // Ignore offline SW unregister failure
     }
   }
 }

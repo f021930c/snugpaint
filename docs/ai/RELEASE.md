@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.22` (GitHub Release `v0.0.22` fixing Workbox Service Worker `navigateFallbackDenylist` so `/privacy`, `/terms`, `/cookies`, `/download/*`, `/sitemap.xml`, and `/.well-known/*` always load directly in browsers + signed `SnugPaint-0.0.22.apk` & `.aab`)  
+**Current Version:** `0.0.23` (GitHub Release `v0.0.23` with immediate SW activation + stale SW unregister in `cacheBust.ts` + SPA fallback routing for `/privacy`, `/terms`, `/cookies` + signed `SnugPaint-0.0.23.apk` & `.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)

@@ -11,6 +11,14 @@ import {
   saveParentCookieConsent,
 } from './components/CookieConsentModal';
 
+function parseLegalRoute(pathname: string): LegalTab | null {
+  const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (clean === 'privacy') return 'privacy';
+  if (clean === 'terms') return 'terms';
+  if (clean === 'cookies') return 'data';
+  return null;
+}
+
 function parseRoute(pathname: string): { bookId: string | null; pageId: string | null } {
   const parts = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
   if (parts[0] === 'category' && parts[1]) {
@@ -45,8 +53,10 @@ export function App() {
     message: string;
     id: number;
   } | null>(null);
-  const [showLegal, setShowLegal] = useState(false);
-  const [legalInitialTab, setLegalInitialTab] = useState<LegalTab>('privacy');
+  const [showLegal, setShowLegal] = useState(() => parseLegalRoute(window.location.pathname) !== null);
+  const [legalInitialTab, setLegalInitialTab] = useState<LegalTab>(
+    () => parseLegalRoute(window.location.pathname) ?? 'privacy',
+  );
   const [showCookieConsent, setShowCookieConsent] = useState(() => !hasParentCookieConsent());
 
   const openBookById = useCallback(async (book: Book, targetPageId?: string | null) => {
@@ -317,7 +327,12 @@ export function App() {
       {showLegal && (
         <LegalModal
           initialTab={legalInitialTab}
-          onClose={() => setShowLegal(false)}
+          onClose={() => {
+            setShowLegal(false);
+            if (parseLegalRoute(window.location.pathname)) {
+              window.history.replaceState(null, '', '/');
+            }
+          }}
         />
       )}
     </>
