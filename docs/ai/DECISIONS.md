@@ -1,0 +1,19 @@
+# Architecture & Product Decisions (ADR Log)
+
+> Append-only record of settled decisions. Future AI sessions must follow these without re-asking.
+
+| ID | Date | Decision | Rationale |
+| :--- | :--- | :--- | :--- |
+| ADR-001 | 2026-12-25 | Use `AGENTS.md` + modular `docs/ai/*.md` with mandatory auto-update rules | Preserves full project context across sessions while minimizing AI token usage; prevents manual reminders to update docs. |
+| ADR-002 | 2026-12-25 | Target audience strictly ages 3–7; 100% ad-free and cost-free | Drives large icon-based UI, no reading required, no external links, and zero-cost self-hosted infrastructure. |
+| ADR-003 | 2026-12-25 | Host on `colouring.faleiro.uk` (`10.10.10.221:8080`) with offline-first sync | Kids can colour offline anywhere; new sheets uploaded to the server automatically sync when internet is available. |
+| ADR-004 | 2026-12-25 | Support both finger touch and smart active stylus across all resolutions | Requires HTML5 Pointer Events, palm rejection, and responsive cross-breakpoint layout & testing. |
+| ADR-005 | 2026-12-25 | Tech stack: React + TypeScript + Vite (PWA) frontend + Python FastAPI + versioned `catalog.json` backend on port `8080` | Zero-cost, offline-first installable PWA; leverages pre-installed Python 3.14 for PDF/image processing; flat JSON catalog avoids unnecessary DB complexity. |
+| ADR-006 | 2026-12-25 | HTTPS confirmed on `https://colouring.faleiro.uk` via reverse proxy/Cloudflare | Enables full browser Service Worker & PWA offline support in production. |
+| ADR-007 | 2026-12-25 | Dual content ingestion: password-protected `/admin` upload UI + server folder watcher | Gives convenient browser upload (PNG/SVG/PDF) plus bulk drop-in directly on the server. |
+| ADR-008 | 2026-12-25 | Core v1 toolset: Bucket Fill, Crayon, Marker, Paintbrush, Rainbow Brush, Eraser, Undo/Redo, Clear, Brush Sizes, Colour Palette | Keeps v1 focused, intuitive, and uncluttered for ages 3–7; optional extras (stickers, sound effects, etc.) deferred unless requested. |
+| ADR-009 | 2026-12-25 | Resilient offline sync: Service Worker (next-launch updates) + atomic IndexedDB transactions (artwork + catalog + progress), SHA-256 checksums, immutable content-hashed files, launch/focus/online triggers, `navigator.storage.persist()`, zero external calls/registration | Works reliably across iOS/Android/Desktop without Background Sync API; prevents half-installed artwork, Safari eviction surprises, mid-drawing reloads, and protects kids' privacy. |
+| ADR-010 | 2026-12-25 | Decoupled Canvas 2D engine (`src/engine/`) in fixed artwork coordinates supporting PNG, PDF-extracted pages, and SVG (not SVG-only) | Allows easy PNG/PDF/SVG uploads via `/admin` & `data/inbox/` without requiring manual Inkscape closed-path authoring, while keeping strokes aligned across zoom & rotation. |
+| ADR-011 | 2026-12-25 | Port `8080` confirmed free on this host (`colouring.faleiro.uk`); include built-in Privacy Policy, Terms & Conditions (liability disclaimer), and Data Collection Disclosure behind a Parent/Info link | Zero-data child-safe compliance (UK Children's Code / GDPR / COPPA aligned) and clear "as-is" free-service terms without cluttering the kid UI. |
+| ADR-012 | 2026-12-25 | Strict lightweight & fast performance budget | Minimal dependencies, system/bundled fonts, zero third-party scripts, compressed WebP/PNG assets, and lean Vite production bundle. |
+| ADR-013 | 2026-12-25 | GitHub minimal versioning (`0.0.1`, patch increments only) + Google Play Store TWA signature readiness (`/.well-known/assetlinks.json`, gitignored persistent keystore) | Keeps releases clean and incremental (`0.0.1` -> `0.0.2`), preserves Play Store signing keys for seamless future updates, and prevents leaking secrets or copyrighted inspiration PDFs to GitHub. |

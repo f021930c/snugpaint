@@ -1,0 +1,36 @@
+# Ignore Linux home dotfiles in /root (never commit credentials or shell configs!)
+/.*
+!/.gitignore
+!/.github/
+
+# Secrets & Android / Play Store signing keys (NEVER commit private keys!)
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+secrets/
+
+# Local inspiration PDFs (copyrighted personal reference only — never push publicly)
+inspiration/
+
+# Runtime / generated server data (starter books can be regenerated via seed_starter_books.py)
+data/assets/
+data/inbox/
+data/processed/
+data/catalog.json
+
+# Python
+backend/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Frontend build & test artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/test-screenshots/
+frontend/test-results/
+playwright-report/

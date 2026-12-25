@@ -1,0 +1,299 @@
+import type { ToolId } from '../types';
+import { buildLineArtMask, scanlineFloodFill } from './floodFill';
+import { hexToRgba } from './palette';
+
+const MAX_HISTORY = 25;
+
+export interface EngineCallbacks {
+  onHistoryChange?: (canUndo: boolean, canRedo: boolean) => void;
+  onCommit?: () => void;
+}
+
+/**
+ * Pure TypeScript Canvas 2D colouring engine (framework-independent).
+ * Operates in fixed internal artwork coordinates so zoom, resize, and screen
+ * rotation never misalign strokes.
+ */
+export class ColouringEngine {
+  readonly width: number;
+  readonly height: number;
+
+  private colorCanvas: HTMLCanvasElement;
+  private colorCtx: CanvasRenderingContext2D;
+  private lineArtCanvas: HTMLCanvasElement;
+  private lineArtMask: Uint8Array;
+
+  private history: ImageData[] = [];
+  private historyIndex = -1;
+
+  private activeStrokeBackup: ImageData | null = null;
+  private lastX = 0;
+  private lastY = 0;
+  private rainbowHue = 0;
+  private isDrawing = false;
+
+  private tool: ToolId = 'bucket';
+  private color = '#EF4444';
+  private brushRadius = 18;
+  private callbacks: EngineCallbacks;
+
+  constructor(
+    colorCanvas: HTMLCanvasElement,
+    lineArtCanvas: HTMLCanvasElement,
+    lineArtImage: HTMLImageElement,
+    callbacks: EngineCallbacks = {},
+  ) {
+    this.width = lineArtImage.naturalWidth || 960;
+    this.height = lineArtImage.naturalHeight || 1120;
+    this.colorCanvas = colorCanvas;
+    this.lineArtCanvas = lineArtCanvas;
+    this.callbacks = callbacks;
+
+    this.colorCanvas.width = this.width;
+    this.colorCanvas.height = this.height;
+    this.lineArtCanvas.width = this.width;
+    this.lineArtCanvas.height = this.height;
+
+    const cCtx = this.colorCanvas.getContext('2d', { willReadFrequently: true });
+    const lCtx = this.lineArtCanvas.getContext('2d', { willReadFrequently: true });
+    if (!cCtx || !lCtx) {
+      throw new Error('Could not initialize 2D canvas context');
+    }
+    this.colorCtx = cCtx;
+
+    // White paper base
+    this.colorCtx.fillStyle = '#FFFFFF';
+    this.colorCtx.fillRect(0, 0, this.width, this.height);
+
+    // Draw line art overlay and extract flood-fill wall mask
+    lCtx.clearRect(0, 0, this.width, this.height);
+    lCtx.drawImage(lineArtImage, 0, 0, this.width, this.height);
+    const lineData = lCtx.getImageData(0, 0, this.width, this.height).data;
+    this.lineArtMask = buildLineArtMask(lineData);
+
+    this.pushHistory();
+  }
+
+  setTool(tool: ToolId) {
+    this.tool = tool;
+  }
+
+  setColor(hex: string) {
+    this.color = hex;
+  }
+
+  setBrushRadius(radius: number) {
+    this.brushRadius = radius;
+  }
+
+  async restoreFromBlob(blob: Blob): Promise<void> {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = url;
+      });
+      this.colorCtx.clearRect(0, 0, this.width, this.height);
+      this.colorCtx.fillStyle = '#FFFFFF';
+      this.colorCtx.fillRect(0, 0, this.width, this.height);
+      this.colorCtx.drawImage(img, 0, 0, this.width, this.height);
+      this.history = [];
+      this.historyIndex = -1;
+      this.pushHistory();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  beginPoint(x: number, y: number, pressure = 0.5): void {
+    if (this.tool === 'bucket') {
+      const imgData = this.colorCtx.getImageData(0, 0, this.width, this.height);
+      const changed = scanlineFloodFill(
+        imgData.data,
+        this.lineArtMask,
+        this.width,
+        this.height,
+        x,
+        y,
+        hexToRgba(this.color),
+      );
+      if (changed) {
+        this.colorCtx.putImageData(imgData, 0, 0);
+        this.pushHistory();
+        this.callbacks.onCommit?.();
+      }
+      return;
+    }
+
+    this.activeStrokeBackup = this.colorCtx.getImageData(0, 0, this.width, this.height);
+    this.isDrawing = true;
+    this.lastX = x;
+    this.lastY = y;
+    this.drawSegment(x, y, x + 0.01, y + 0.01, pressure);
+  }
+
+  movePoint(x: number, y: number, pressure = 0.5): void {
+    if (!this.isDrawing) return;
+    this.drawSegment(this.lastX, this.lastY, x, y, pressure);
+    this.lastX = x;
+    this.lastY = y;
+  }
+
+  endPoint(): void {
+    if (!this.isDrawing) return;
+    this.isDrawing = false;
+    this.activeStrokeBackup = null;
+    this.pushHistory();
+    this.callbacks.onCommit?.();
+  }
+
+  /**
+   * Cleanly cancels an active stroke (e.g. when a 2nd finger lands for pinch-zoom
+   * or an active stylus arrives right after a resting palm touch).
+   */
+  cancelStroke(): void {
+    if (!this.isDrawing) return;
+    this.isDrawing = false;
+    if (this.activeStrokeBackup) {
+      this.colorCtx.putImageData(this.activeStrokeBackup, 0, 0);
+      this.activeStrokeBackup = null;
+    }
+  }
+
+  private drawSegment(x0: number, y0: number, x1: number, y1: number, pressure: number): void {
+    const ctx = this.colorCtx;
+    const p = pressure > 0 ? Math.max(0.25, Math.min(1.4, pressure * 1.35)) : 1;
+    const radius = this.tool === 'brush' ? this.brushRadius * p : this.brushRadius;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (this.tool === 'eraser') {
+      // Paint back crisp white paper (line-art sits on a separate layer above!)
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = radius * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    } else if (this.tool === 'marker') {
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = radius * 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    } else if (this.tool === 'brush') {
+      ctx.strokeStyle = this.color;
+      ctx.globalAlpha = 0.72;
+      ctx.shadowColor = this.color;
+      ctx.shadowBlur = Math.max(4, radius * 0.45);
+      ctx.lineWidth = radius * 1.9;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    } else if (this.tool === 'rainbow') {
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      this.rainbowHue = (this.rainbowHue + Math.max(1.5, dist * 0.45)) % 360;
+      ctx.strokeStyle = `hsl(${this.rainbowHue}, 92%, 56%)`;
+      ctx.lineWidth = radius * 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    } else if (this.tool === 'crayon') {
+      // Textured waxy crayon grain along the segment
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const steps = Math.max(1, Math.ceil(dist / Math.max(2, radius * 0.22)));
+      ctx.fillStyle = this.color;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const cx = x0 + (x1 - x0) * t;
+        const cy = y0 + (y1 - y0) * t;
+        const grains = Math.max(10, Math.floor(radius * 1.3));
+        for (let g = 0; g < grains; g++) {
+          const angle = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * radius;
+          const gx = cx + Math.cos(angle) * r;
+          const gy = cy + Math.sin(angle) * r;
+          const dot = 1.6 + Math.random() * 2.4;
+          ctx.globalAlpha = 0.35 + Math.random() * 0.55;
+          ctx.fillRect(gx, gy, dot, dot);
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Clear is undoable — pushes to history so kids can recover accidental clears with 1 tap!
+   */
+  clear(): void {
+    this.colorCtx.fillStyle = '#FFFFFF';
+    this.colorCtx.fillRect(0, 0, this.width, this.height);
+    this.pushHistory();
+    this.callbacks.onCommit?.();
+  }
+
+  undo(): boolean {
+    if (this.historyIndex <= 0) return false;
+    this.historyIndex -= 1;
+    this.colorCtx.putImageData(this.history[this.historyIndex], 0, 0);
+    this.notifyHistory();
+    this.callbacks.onCommit?.();
+    return true;
+  }
+
+  redo(): boolean {
+    if (this.historyIndex >= this.history.length - 1) return false;
+    this.historyIndex += 1;
+    this.colorCtx.putImageData(this.history[this.historyIndex], 0, 0);
+    this.notifyHistory();
+    this.callbacks.onCommit?.();
+    return true;
+  }
+
+  exportColorLayerBlob(): Promise<Blob | null> {
+    return new Promise((resolve) => {
+      this.colorCanvas.toBlob((blob) => resolve(blob), 'image/png');
+    });
+  }
+
+  exportFlattenedPngBlob(): Promise<Blob | null> {
+    const out = document.createElement('canvas');
+    out.width = this.width;
+    out.height = this.height;
+    const ctx = out.getContext('2d');
+    if (!ctx) return Promise.resolve(null);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.drawImage(this.colorCanvas, 0, 0);
+    ctx.drawImage(this.lineArtCanvas, 0, 0);
+    return new Promise((resolve) => out.toBlob((blob) => resolve(blob), 'image/png'));
+  }
+
+  private pushHistory(): void {
+    const snap = this.colorCtx.getImageData(0, 0, this.width, this.height);
+    if (this.historyIndex < this.history.length - 1) {
+      this.history = this.history.slice(0, this.historyIndex + 1);
+    }
+    this.history.push(snap);
+    if (this.history.length > MAX_HISTORY) {
+      this.history.shift();
+    }
+    this.historyIndex = this.history.length - 1;
+    this.notifyHistory();
+  }
+
+  private notifyHistory(): void {
+    this.callbacks.onHistoryChange?.(
+      this.historyIndex > 0,
+      this.historyIndex < this.history.length - 1,
+    );
+  }
+}
