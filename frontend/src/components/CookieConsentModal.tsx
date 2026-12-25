@@ -1,4 +1,5 @@
 import { Cookie, ShieldCheck, Sparkles, BookOpen } from 'lucide-react';
+import { playCuteClickSound } from '../engine/sounds';
 
 export const COOKIE_CONSENT_KEY = 'snugpaint_parent_cookie_consent_v1';
 
@@ -76,7 +77,10 @@ export function CookieConsentModal({ onAccept, onViewPolicy }: CookieConsentModa
           <div className="flex flex-col gap-2.5 pt-2">
             <button
               type="button"
-              onClick={onAccept}
+              onClick={() => {
+                playCuteClickSound();
+                onAccept();
+              }}
               data-testid="cookie-accept-btn"
               className="animate-snug-gradient group relative inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-pink-500 to-violet-500 px-5 py-3.5 text-base font-black text-white shadow-lg shadow-pink-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-pink-500/35 active:translate-y-0 active:scale-[0.98]"
             >
@@ -86,7 +90,10 @@ export function CookieConsentModal({ onAccept, onViewPolicy }: CookieConsentModa
 
             <button
               type="button"
-              onClick={onViewPolicy}
+              onClick={() => {
+                playCuteClickSound();
+                onViewPolicy();
+              }}
               data-testid="cookie-policy-btn"
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-50 px-4 py-3 text-sm font-extrabold text-sky-800 ring-2 ring-sky-200/90 transition-all duration-200 hover:-translate-y-0.5 hover:bg-sky-100 hover:ring-sky-300 active:translate-y-0 active:scale-[0.98]"
             >

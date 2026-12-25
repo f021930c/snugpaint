@@ -43,18 +43,19 @@ async function fetchVerifiedBlob(
 export interface BooksSyncResult {
   online: boolean;
   addedCount: number;
+  newImagesCount: number;
   books: Book[];
 }
 
 /**
- * Fast startup sync: fetches the lightweight 50+ books index and caches book covers
- * in small concurrent batches so startup is instant even with thousands of drawings.
+ * Fast startup sync: fetches the lightweight books index, tracks any new categories or
+ * new colouring pages added on the server, and caches covers in small concurrent batches.
  */
 export async function syncBooks(): Promise<BooksSyncResult> {
   const localBefore = await getLocalCatalog();
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return { online: false, addedCount: 0, books: localBefore.books };
+    return { online: false, addedCount: 0, newImagesCount: 0, books: localBefore.books };
   }
 
   let serverBooks: Book[];
@@ -63,23 +64,31 @@ export async function syncBooks(): Promise<BooksSyncResult> {
     const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch('/api/books', { cache: 'no-cache', signal: controller.signal });
     clearTimeout(timer);
-    if (!res.ok) return { online: false, addedCount: 0, books: localBefore.books };
+    if (!res.ok) return { online: false, addedCount: 0, newImagesCount: 0, books: localBefore.books };
     const data = (await res.json()) as { books: Book[] };
     serverBooks = data.books || [];
   } catch {
-    return { online: false, addedCount: 0, books: localBefore.books };
+    return { online: false, addedCount: 0, newImagesCount: 0, books: localBefore.books };
   }
 
   const prevIds = new Set(localBefore.books.map((b) => b.id));
+  const prevPageCounts = new Map(localBefore.books.map((b) => [b.id, b.pageCount || 0]));
   let addedCount = 0;
+  let newPagesDelta = 0;
 
-  // Replace local book index cleanly so removed repetitive books don't linger
+  // Replace local book index cleanly so removed books don't linger
   for (const book of serverBooks) {
     if (!prevIds.has(book.id)) addedCount += 1;
+    const prevCount = prevPageCounts.get(book.id) || 0;
+    const nextCount = book.pageCount || 0;
+    if (nextCount > prevCount) {
+      newPagesDelta += nextCount - prevCount;
+    }
   }
   await replaceLocalBooks(serverBooks);
 
   // Background-cache covers in small batches of 6
+  let downloadedCovers = 0;
   const queue = [...serverBooks];
   const workers = Array.from({ length: 6 }, async () => {
     while (queue.length > 0) {
@@ -89,6 +98,7 @@ export async function syncBooks(): Promise<BooksSyncResult> {
         if (!(await hasVerifiedAsset(book.coverUrl, book.coverSha256))) {
           const coverAsset = await fetchVerifiedBlob(book.coverUrl, book.coverSha256);
           await saveBookAtomic(book, coverAsset);
+          downloadedCovers += 1;
         }
       } catch {
         // Retry next sync
@@ -98,7 +108,8 @@ export async function syncBooks(): Promise<BooksSyncResult> {
   await Promise.all(workers);
 
   const localAfter = await getLocalCatalog();
-  return { online: true, addedCount, books: localAfter.books };
+  const newImagesCount = Math.max(newPagesDelta, downloadedCovers);
+  return { online: true, addedCount, newImagesCount, books: localAfter.books };
 }
 
 /**

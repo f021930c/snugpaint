@@ -1,55 +1,41 @@
 # Architecture & Tech Stack
 
-**Status:** `PROPOSED` (awaiting user confirmation)  
-**Status:** `CONFIRMED` (Tech stack & architecture locked in — see ADR-005 to ADR-008)  
+**Status:** `CONFIRMED` (Production architecture live on `https://colouring.faleiro.uk` + signed Android APK/AAB)  
 **Last Updated:** 2026-12-25
 
-## Recommended Stack (Zero-Cost, Production-Ready, Offline-First)
+## 1. Frontend: Lightweight Offline-First PWA (`frontend/`)
+- **Framework:** React + TypeScript + Vite (`~71 kB` gzipped JS, `~9 kB` gzipped CSS).
+- **Styling & Animations:** Tailwind CSS v4 + custom keyframe animations in `src/index.css` (pop-in, gradient flow, float, rolling printer paper, flipping trash lid, dipping download arrow; all honour `prefers-reduced-motion`).
+- **Offline Shell & Auto Cache-Busting:**
+  - `vite-plugin-pwa` (Workbox Service Worker, next-launch updates) + **IndexedDB** (`src/storage/db.ts`) for atomic single-transaction storage of books, pages, SHA-256 verified artwork blobs, and children's saved drawings + coloured thumbnail previews.
+  - `src/storage/cacheBust.ts` checks `/api/version` (`Cache-Control: no-store`) on launch and clears stale Cache Storage / catalog caches on version/redesign deploys while **always preserving children's saved `drawings`**.
+- **SEO & Routing:** Real History API URLs (`/`, `/category/{bookId}`, `/category/{bookId}/{pageId}`) synced with dynamic `<title>`, `<meta name="description">`, canonical URLs, Open Graph, Twitter Cards, and JSON-LD (`WebApplication`, `MobileApplication`, `BreadcrumbList`).
+- **Zero External Calls / Zero Trackers:** No accounts, analytics, ads, or external CDNs; strict CSP headers; parent-only Cookie & Storage consent modal (`CookieConsentModal.tsx`).
 
-### 1. Frontend: Progressive Web App (PWA)
-- **Framework:** React + TypeScript + Vite (or lightweight SvelteKit / Preact — React + Vite recommended for ecosystem & maintainability).
-- **Styling:** Tailwind CSS (mobile-first, fluid responsive layouts, `dvh`/`svh` viewport units, safe-area insets).
-- **Installable & Offline:** `vite-plugin-pwa` (Workbox Service Worker for app shell, activating updates on **next launch**—never mid-drawing) + **IndexedDB** (`idb`) for atomic single-transaction storage of catalog metadata + downloaded artwork blobs + kids' saved drawings/progress.
-- **Storage Resilience:** Call `navigator.storage.persist()` on launch, guide parents to "Add to Home Screen" (mitigates Safari's 7-day eviction), check storage quota before downloading new packs, and include PNG export.
-- **Zero Registration & Zero External Calls:** No accounts, analytics, cookies, or third-party scripts/fonts; bundle all assets locally with strict CSP & framing headers.
+## 2. Drawing Engine & Web Audio (`frontend/src/engine/`)
+- **Decoupled Canvas 2D Engine (`canvasEngine.ts`, `floodFill.ts`, `palette.ts`):** Pure TypeScript module independent of React.
+  - Fixed internal artwork coordinates so zoom, resize, and rotation keep strokes aligned.
+  - Two stacked layers: base Colour Layer + alpha-locked black Line-Art Overlay Layer on top.
+  - Fast scanline flood-fill (`Uint32Array`) with 1px anti-alias dilation (zero white halos).
+  - Pointer Events with `touch-action: none`, active stylus palm rejection, pressure sensitivity, coalesced events, 2-finger pinch-to-zoom/pan, and tap-only Paint Bucket (prevents accidental drops when scrolling/panning).
+- **Lightweight Web Audio UI Sounds (`sounds.ts`):** Zero-dependency procedural Web Audio synthesizer for `playTrashLidPop()`, `playMacTrashSound()` (clean Mac-style paper crumple), `playPrinterSound()` (gentle roller whir + paper slide + chime), and `playDownloadSound()` (two-note crystal chime).
 
-### 2. Drawing & Colouring Engine (Pure TS Module, Framework-Independent)
-- **Decoupled Architecture:** Canvas engine lives in a standalone TypeScript module (`src/engine/`) independent of React for clean unit testing and maintainability.
-- **Artwork-Coordinate System:** All strokes and fills operate in fixed internal artwork coordinates (capped resolution for older tablets), so screen rotation, resize, and pinch-zoom never misalign drawings.
-- **Multi-Layer Canvas Architecture:**
-  1. **Base / Colour Layer:** Where fills and brush strokes are drawn.
-  2. **Line-Art Overlay Layer (Alpha-locked):** Crisp black outlines rendered on top so kids can never accidentally colour over or erase the black lines!
-  3. **Preview / Active Stroke Layer:** Smooth 60–120fps stroke rendering before committing to undo history.
-- **Touch & Active Stylus Handling:**
-  - Unified **Pointer Events API** (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) with `touch-action: none` on the canvas.
-  - `e.pointerType === 'pen'` vs `'touch'`: **palm rejection** (cancel an in-progress touch stroke immediately if a `pen` pointer arrives) and **pressure sensitivity** (`e.pressure`) with graceful fallback to steady width.
-  - **Clean Gesture Cancellation:** If a second finger lands for pinch-to-zoom, cleanly cancel any micro-stroke started by the first finger.
-  - **Coalesced Events (`getCoalescedEvents()`)** for silky-smooth curves on high-refresh-rate tablets (120Hz iPad / Galaxy Tab).
-- **Flood Fill (Paint Bucket):**
-  - Fast scanline flood-fill on Uint32Array typed arrays using the normalized line-art mask as boundaries, with 1–2px edge dilation (zero white halos), supporting PNG, PDF-extracted pages, and SVG seamlessly.
+## 3. Backend Server (`backend/`, Port `8080`)
+- **Framework:** Python 3.14 FastAPI + Uvicorn serving:
+  - Built static PWA (`frontend/dist/`) with server-side SEO meta/OG/BreadcrumbList injection (`_inject_route_seo`).
+  - `GET /api/health`, `GET /api/version` (`no-store`), `GET /api/books`, `GET /api/books/{book_id}/pages`, `GET /api/catalog`.
+  - `GET /api/assets/{filename}` (`Cache-Control: public, max-age=31536000, immutable`).
+  - `GET /download/snugpaint.apk`, `GET /.well-known/assetlinks.json`, dynamic `GET /sitemap.xml`.
+- **Content Pipeline (Server-Side Only, Zero Public Admin):**
+  - `import_curated.py`: processes `/root/data/curated/<category>/*` via `app/processor.py` (adaptive black-on-transparent line-art normalization + WebP thumbs + SHA-256), enforcing **global SHA-256 & slug uniqueness** across all 8 categories.
+  - `generate_cf_flux.py`: free multi-account Cloudflare Workers AI (`@cf/black-forest-labs/flux-2-klein-4b`) batch generator.
+  - `app/watcher.py`: background watchdog on `data/inbox/`.
 
-### 3. Backend & Sync Server (Port `8080`) — CONFIRMED
-- **Framework:** **Python FastAPI + Uvicorn** (uses pre-installed Python `3.14.4`) serving:
-  - The built static PWA frontend (`frontend/dist/`).
-  - `GET /api/catalog` — Versioned JSON manifest of all books & colouring pages (id, book, title, version, SHA-256 checksums, thumbnail/reference/line-art URLs, updated_at).
-  - `GET /api/drawings/{id}` — Static cached line-art, thumbnail, and reference image files with `ETag` / `Cache-Control`.
-  - **Password-protected `/admin` Upload UI & API** (`POST /api/admin/upload`, `DELETE /api/admin/drawings/{id}`) supporting PNG/SVG/PDF uploads (with automatic PDF page extraction & adaptive line-art normalization).
-  - **Server Folder Watcher:** Watches `data/inbox/` so dropping PNG/SVG/PDF files directly onto the server automatically ingests them and updates `catalog.json`.
-- **Storage:** Filesystem (`data/drawings/`, `data/thumbnails/`, `data/references/`) + versioned `data/catalog.json` — zero external DB server or migrations needed, trivial backups.
+## 4. Android App (`android/`)
+- Zero-dependency native Android WebView wrapper (`MainActivity.java`, `uk.faleiro.snugpaint`, display name `SnugPaint`, ~265 KB signed APK & Play Store AAB) built via `/root/android/build-apk.sh` using persistent keystore `/root/secrets/snugpaint-release.keystore`.
+- Exposes `window.SnugPaintNative` (`@JavascriptInterface`, preserved in `proguard-rules.pro`) for 100% native **Gallery PNG Saving** (`MediaStore.Images.Media` → `Pictures/SnugPaint/` via Scoped Storage on Android 10–16 with zero runtime storage permission dialogs, plus `WRITE_EXTERNAL_STORAGE` `maxSdkVersion="28"` for Android 7–9) and native **Android System Print Dialog** (`PrintManager`). Also enables `setMediaPlaybackRequiresUserGesture(false)` for Web Audio UI & drawing sounds.
 
-### 4. Offline Sync Flow (Resilient & Safari/iOS-Safe)
-1. **Triggers:** Sync runs on **app launch**, **`visibilitychange` (app becomes active)**, and **`online` event** (never relying on Background Sync API, which Safari/Firefox do not support).
-2. **Atomic Diff & Verify:** Fetch `GET /api/catalog` (versioned JSON with **SHA-256** checksums and immutable content-hashed filenames; server writes assets *before* updating `catalog.json`).
-   - **If online:** Compare against local IndexedDB catalog -> download only new/changed assets -> verify SHA-256 integrity -> commit artwork blob + metadata in a **single atomic IndexedDB transaction** -> silently update UI with a "New drawings added!" badge.
-   - **If offline or server unreachable:** Immediately load local IndexedDB copies with zero errors.
-3. **Never Destructive:** Never delete locally cached artwork when the server is unreachable; always protect unfinished/saved child drawings even if an admin withdraws a page later.
-4. **HTTPS:** Confirmed active on `https://colouring.faleiro.uk` (reverse proxy/Cloudflare → `http://10.10.10.221:8080`), enabling full Service Worker & PWA caching.
-
-### 5. Automated Testing & QA Strategy
-- **Unit Tests:** Vitest (flood-fill algorithm, undo/redo stack, sync diffing, IndexedDB storage).
-- **E2E & Cross-Resolution Tests:** Playwright running automated tests across:
-  - Mobile portrait & landscape (e.g., 375×667, 390×844)
-  - Small & large tablets (e.g., 768×1024, 1024×1366, landscape & portrait)
-  - Desktop / Chromebook (1280×800, 1440×900, 1920×1080)
-  - Simulated touch & pen pointer events + offline mode (`context.setOffline(true)`).
-- **Visual Verification:** Automated screenshot capture at every breakpoint to verify zero overlapping UI, large tap targets, and clean canvas fit.
+## 5. Automated Testing & QA
+- **Backend:** `pytest` (`backend/tests/test_api.py`, isolated temp data dir).
+- **Frontend Unit:** `vitest` (`frontend/src/engine/floodFill.test.ts`).
+- **E2E & Cross-Resolution:** Playwright (`frontend/e2e/app.spec.ts`) across 5 viewports (mobile portrait/landscape, tablet portrait/landscape, desktop) testing parent cookie modal, production legal modal, 8 categories, SEO URLs, Rainbow Colour Picker, Paint Bucket drag-vs-tap, active stylus, coloured thumbnails, Refresh centered alert, and offline reload.

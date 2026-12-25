@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Check, Palette, Sparkles, X } from 'lucide-react';
+import { playCuteClickSound } from '../engine/sounds';
 
 interface RainbowColourPickerProps {
   initialHex: string;
@@ -217,7 +218,10 @@ export function RainbowColourPicker({ initialHex, onSelect, onClose }: RainbowCo
           <button
             type="button"
             data-testid="rainbow-picker-confirm-btn"
-            onClick={() => onSelect(currentHex)}
+            onClick={() => {
+              playCuteClickSound();
+              onSelect(currentHex);
+            }}
             className="animate-snug-gradient flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-pink-500 to-violet-500 px-5 py-3.5 text-base font-black text-white shadow-lg transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <Check className="h-5 w-5" />

@@ -7,6 +7,7 @@ const MAX_HISTORY = 25;
 export interface EngineCallbacks {
   onHistoryChange?: (canUndo: boolean, canRedo: boolean) => void;
   onCommit?: () => void;
+  onBucketFill?: () => void;
 }
 
 /**
@@ -122,6 +123,7 @@ export class ColouringEngine {
       if (changed) {
         this.colorCtx.putImageData(imgData, 0, 0);
         this.pushHistory();
+        this.callbacks.onBucketFill?.();
         this.callbacks.onCommit?.();
       }
       return;

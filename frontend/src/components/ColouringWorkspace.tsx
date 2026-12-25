@@ -2,17 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
-  Download,
-  Eraser,
   Eye,
   EyeOff,
-  Highlighter,
-  PaintBucket,
-  Paintbrush,
-  Pencil,
   Redo2,
   RotateCcw,
-  Sparkles,
   Trash2,
   Undo2,
   X,
@@ -22,7 +15,19 @@ import {
 import type { PageItem, ToolId } from '../types';
 import { ColouringEngine } from '../engine/canvasEngine';
 import { BRUSH_SIZES, KID_PALETTE } from '../engine/palette';
+import {
+  DrawingSoundController,
+  playBackSound,
+  playBucketSplashSound,
+  playCuteClickSound,
+  playDownloadSound,
+  playMacTrashSound,
+  playPrinterSound,
+  playToolSelectSound,
+  playTrashLidPop,
+} from '../engine/sounds';
 import { RainbowColourPicker } from './RainbowColourPicker';
+import { CuteToolIcon } from './CuteToolIcons';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingProgress, saveDrawingProgress } from '../storage/db';
 
@@ -32,13 +37,141 @@ interface ColouringWorkspaceProps {
   onProgressSaved: (pageId: string) => void;
 }
 
-const TOOLS: Array<{ id: ToolId; label: string; icon: typeof PaintBucket }> = [
-  { id: 'bucket', label: 'Fill', icon: PaintBucket },
-  { id: 'crayon', label: 'Crayon', icon: Pencil },
-  { id: 'marker', label: 'Marker', icon: Highlighter },
-  { id: 'brush', label: 'Brush', icon: Paintbrush },
-  { id: 'rainbow', label: 'Rainbow', icon: Sparkles },
-  { id: 'eraser', label: 'Eraser', icon: Eraser },
+function CutePrinterIcon({ rolling }: { rolling: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className="h-6 w-6 sm:h-7 sm:w-7 overflow-visible"
+    >
+      <defs>
+        <clipPath id="snug-paper-slot">
+          <rect x="7" y="18" width="18" height="14" rx="2" />
+        </clipPath>
+      </defs>
+      {/* Top paper feed */}
+      <rect
+        x="9"
+        y="4"
+        width="14"
+        height="7"
+        rx="2"
+        className="fill-white/95 stroke-current"
+        strokeWidth="2"
+      />
+      {/* Cute rounded printer body */}
+      <rect
+        x="4"
+        y="10"
+        width="24"
+        height="12"
+        rx="4"
+        className="fill-current/15 stroke-current"
+        strokeWidth="2.2"
+      />
+      {/* Little cheerful status light */}
+      <circle cx="23" cy="14.5" r="1.5" className="fill-amber-300" />
+      {/* Output slot line */}
+      <line x1="8.5" y1="18.5" x2="23.5" y2="18.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      {/* Rolling paper coming out of the printer slot */}
+      <g clipPath="url(#snug-paper-slot)">
+        <g className={rolling ? 'snug-paper-rolling' : 'snug-paper-sheet'}>
+          <rect
+            x="9.5"
+            y="16.5"
+            width="13"
+            height="10.5"
+            rx="2"
+            className="fill-white stroke-current"
+            strokeWidth="2"
+          />
+          <line x1="12.5" y1="20.5" x2="19.5" y2="20.5" stroke="#EC4899" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="12.5" y1="23.5" x2="17.5" y2="23.5" stroke="#38BDF8" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+function CuteTrashIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className="h-6 w-6 sm:h-7 sm:w-7 overflow-visible"
+    >
+      {/* Hinged lid that flips open on hover & click */}
+      <g className={`snug-trash-lid ${open ? 'snug-trash-lid-open' : ''}`}>
+        <path
+          d="M12.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+        <rect
+          x="6"
+          y="7.5"
+          width="20"
+          height="3.2"
+          rx="1.6"
+          className="fill-current/20 stroke-current"
+          strokeWidth="2.1"
+        />
+      </g>
+      {/* Cute rounded trash bin body */}
+      <path
+        d="M8.5 11.5h15l-1.3 13.5a3 3 0 0 1-3 2.7h-6.4a3 3 0 0 1-3-2.7L8.5 11.5Z"
+        className="fill-white/85 stroke-current"
+        strokeWidth="2.1"
+        strokeLinejoin="round"
+      />
+      {/* Friendly bin stripes */}
+      <line x1="13" y1="15.5" x2="13.4" y2="23" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <line x1="19" y1="15.5" x2="18.6" y2="23" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CuteDownloadIcon({ dropping }: { dropping: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className="h-6 w-6 sm:h-7 sm:w-7 overflow-visible"
+    >
+      {/* Cute rounded tray */}
+      <path
+        d="M6.5 20.5v3.2a3 3 0 0 0 3 3h13a3 3 0 0 0 3-3v-3.2"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Bouncy arrow that dips on hover and drops in on click */}
+      <g className={dropping ? 'snug-dl-arrow-dropping' : 'snug-dl-arrow'}>
+        <line x1="16" y1="6.5" x2="16" y2="19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        <path
+          d="M11 14.5 16 19.5l5-5"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
+const TOOLS: Array<{ id: ToolId; label: string }> = [
+  { id: 'bucket', label: 'Fill' },
+  { id: 'crayon', label: 'Pencil' },
+  { id: 'marker', label: 'Highlighter' },
+  { id: 'brush', label: 'Paintbrush' },
+  { id: 'rainbow', label: 'Rainbow' },
+  { id: 'eraser', label: 'Eraser' },
 ];
 
 export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringWorkspaceProps) {
@@ -58,6 +191,12 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   const [showPeek, setShowPeek] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showRainbowPicker, setShowRainbowPicker] = useState(false);
+  const [printingAnim, setPrintingAnim] = useState(false);
+  const [trashAnim, setTrashAnim] = useState(false);
+  const [downloadAnim, setDownloadAnim] = useState(false);
+  const [animTool, setAnimTool] = useState<ToolId | null>(null);
+  const drawingSoundRef = useRef<DrawingSoundController | null>(null);
+  const lastDrawClientRef = useRef<{ x: number; y: number } | null>(null);
   const [ready, setReady] = useState(false);
 
   // Zoom & Pan state
@@ -71,6 +210,14 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   // Active pointer tracking for palm rejection & 2-finger pinch-zoom
   const activePointersRef = useRef<Map<number, { x: number; y: number; type: string }>>(new Map());
   const drawingPointerIdRef = useRef<number | null>(null);
+  const pendingBucketRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    panStartX: number;
+    panStartY: number;
+    moved: boolean;
+  } | null>(null);
   const penActiveUntilRef = useRef<number>(0);
   const pinchStartRef = useRef<{ dist: number; zoom: number; midX: number; midY: number; panX: number; panY: number } | null>(null);
 
@@ -113,12 +260,18 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
           setCanUndo(u);
           setCanRedo(r);
         },
+        onBucketFill: () => {
+          playBucketSplashSound();
+        },
         onCommit: scheduleSave,
       });
       engine.setTool(tool);
       engine.setColor(color);
       engine.setBrushRadius(BRUSH_SIZES[sizeIdx].radius);
       engineRef.current = engine;
+      if (!drawingSoundRef.current) {
+        drawingSoundRef.current = new DrawingSoundController();
+      }
 
       const saved = await loadDrawingProgress(page.id);
       if (saved && !cancelled) {
@@ -130,6 +283,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
 
     return () => {
       cancelled = true;
+      drawingSoundRef.current?.stop();
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       if (isDirtyRef.current) void persistProgress();
     };
@@ -139,7 +293,10 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   // Save on app hide / tab switch
   useEffect(() => {
     const onVis = () => {
-      if (document.visibilityState === 'hidden') void persistProgress();
+      if (document.visibilityState === 'hidden') {
+        drawingSoundRef.current?.stop();
+        void persistProgress();
+      }
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -185,6 +342,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
         engine.cancelStroke();
         drawingPointerIdRef.current = null;
       }
+      if (pendingBucketRef.current && pendingBucketRef.current.pointerId !== e.pointerId) {
+        pendingBucketRef.current = null;
+      }
     } else if (e.pointerType === 'touch' && now < penActiveUntilRef.current) {
       // Ignore stray palm touches right after stylus use
       return;
@@ -195,7 +355,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     // Two-finger pinch-to-zoom & pan
     if (activePointersRef.current.size === 2) {
       engine.cancelStroke();
+      drawingSoundRef.current?.stop();
       drawingPointerIdRef.current = null;
+      pendingBucketRef.current = null;
       const pts = Array.from(activePointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       pinchStartRef.current = {
@@ -213,7 +375,23 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
 
     const pt = clientToArtwork(e.clientX, e.clientY);
     if (!pt) return;
+
+    // For Paint Bucket: wait for a clean tap on pointerup so scrolling/panning or pinch never drops paint!
+    if (tool === 'bucket') {
+      pendingBucketRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        panStartX: panRef.current.x,
+        panStartY: panRef.current.y,
+        moved: false,
+      };
+      return;
+    }
+
     drawingPointerIdRef.current = e.pointerId;
+    lastDrawClientRef.current = { x: e.clientX, y: e.clientY };
+    drawingSoundRef.current?.start(tool);
     engine.beginPoint(pt.x, pt.y, e.pressure || 0.5);
   };
 
@@ -243,8 +421,34 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
       return;
     }
 
+    // If Paint Bucket is active and user drags (>10px), treat as scroll/pan instead of dropping paint!
+    const pendingBucket = pendingBucketRef.current;
+    if (pendingBucket && pendingBucket.pointerId === e.pointerId) {
+      const dx = e.clientX - pendingBucket.startX;
+      const dy = e.clientY - pendingBucket.startY;
+      if (!pendingBucket.moved && Math.hypot(dx, dy) > 10) {
+        pendingBucket.moved = true;
+      }
+      if (pendingBucket.moved && zoomRef.current > 1.02) {
+        setPan({
+          x: pendingBucket.panStartX + dx,
+          y: pendingBucket.panStartY + dy,
+        });
+      }
+      return;
+    }
+
     if (drawingPointerIdRef.current !== e.pointerId) return;
     if (e.pointerType === 'pen') penActiveUntilRef.current = performance.now() + 1200;
+
+    if (lastDrawClientRef.current) {
+      const speed = Math.hypot(
+        e.clientX - lastDrawClientRef.current.x,
+        e.clientY - lastDrawClientRef.current.y,
+      );
+      drawingSoundRef.current?.onMove(speed);
+    }
+    lastDrawClientRef.current = { x: e.clientX, y: e.clientY };
 
     // Use coalesced events on 120Hz tablets/styluses for silky-smooth curves
     const nativeEvt = e.nativeEvent as PointerEvent;
@@ -265,7 +469,23 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     if (activePointersRef.current.size < 2) {
       pinchStartRef.current = null;
     }
+
+    const pendingBucket = pendingBucketRef.current;
+    if (pendingBucket && pendingBucket.pointerId === e.pointerId) {
+      pendingBucketRef.current = null;
+      if (!cancelled && !pendingBucket.moved && activePointersRef.current.size === 0) {
+        const pt = clientToArtwork(e.clientX, e.clientY);
+        if (pt && engineRef.current) {
+          engineRef.current.beginPoint(pt.x, pt.y, e.pressure || 0.5);
+          engineRef.current.endPoint();
+        }
+      }
+      return;
+    }
+
     if (drawingPointerIdRef.current === e.pointerId) {
+      drawingSoundRef.current?.stop();
+      lastDrawClientRef.current = null;
       if (cancelled) {
         engineRef.current?.cancelStroke();
       } else {
@@ -275,15 +495,101 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     }
   };
 
+  const blobToDataUrl = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Failed to encode image'));
+      reader.readAsDataURL(blob);
+    });
+
   const handleExportPng = async () => {
+    setDownloadAnim(true);
+    playDownloadSound();
+    window.setTimeout(() => setDownloadAnim(false), 600);
     const blob = await engineRef.current?.exportFlattenedPngBlob();
     if (!blob) return;
+    const filename = `${page.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+
+    // Native Android app bridge (saves directly to Pictures/SnugPaint via MediaStore)
+    const nativeBridge = (
+      window as unknown as {
+        SnugPaintNative?: { saveImage?: (dataUrl: string, filename: string) => void };
+      }
+    ).SnugPaintNative;
+    if (nativeBridge?.saveImage) {
+      const dataUrl = await blobToDataUrl(blob);
+      nativeBridge.saveImage(dataUrl, filename);
+      return;
+    }
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${page.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handlePrint = async () => {
+    setPrintingAnim(true);
+    playPrinterSound();
+    window.setTimeout(() => setPrintingAnim(false), 650);
+    const blob = await engineRef.current?.exportFlattenedPngBlob();
+    if (!blob) return;
+
+    // Native Android app bridge (opens Android system PrintManager dialog)
+    const nativeBridge = (
+      window as unknown as {
+        SnugPaintNative?: { printImage?: (dataUrl: string, title: string) => void };
+      }
+    ).SnugPaintNative;
+    if (nativeBridge?.printImage) {
+      const dataUrl = await blobToDataUrl(blob);
+      nativeBridge.printImage(dataUrl, page.title);
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentDocument;
+    if (!doc) {
+      URL.revokeObjectURL(url);
+      iframe.remove();
+      return;
+    }
+    doc.open();
+    doc.write(`<!doctype html><html><head><title>${page.title} — SnugPaint</title><style>
+      @page { size: auto; margin: 10mm; }
+      html, body { margin: 0; padding: 0; height: 100%; display: flex; align-items: center; justify-content: center; background: #fff; }
+      img { max-width: 100%; max-height: 100vh; object-fit: contain; display: block; }
+    </style></head><body><img id="p" src="${url}" /></body></html>`);
+    doc.close();
+    const img = doc.getElementById('p') as HTMLImageElement | null;
+    const triggerPrint = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        window.setTimeout(() => {
+          URL.revokeObjectURL(url);
+          iframe.remove();
+        }, 1500);
+      }
+    };
+    if (img) {
+      if (img.complete) triggerPrint();
+      else img.onload = triggerPrint;
+    } else {
+      triggerPrint();
+    }
   };
 
   const resetZoom = () => {
@@ -294,41 +600,49 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   return (
     <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#FFF8F0] safe-top safe-bottom safe-left safe-right">
       {/* Top Action Bar */}
-      <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-4 py-2 bg-white/95 border-b border-orange-200/80 shadow-xs z-20">
-        <div className="flex items-center gap-1.5 sm:gap-2">
+      <header className="shrink-0 flex items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 py-2 bg-white/95 border-b border-orange-200/80 shadow-xs z-20">
+        <div className="flex items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={async () => {
+              playBackSound();
               await persistProgress();
               onBack();
             }}
             aria-label="Back to gallery"
+            title="Back"
             data-testid="workspace-back-btn"
-            className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-orange-500 text-white shadow active:scale-95"
+            className="group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:from-orange-500 hover:via-rose-500 hover:to-amber-400 hover:shadow-md active:translate-y-0 active:scale-90"
           >
-            <ArrowLeft className="h-6 w-6" />
+            <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6 transition-transform duration-200 group-hover:-translate-x-1 group-hover:scale-110" />
           </button>
 
           <button
             type="button"
             disabled={!canUndo}
-            onClick={() => engineRef.current?.undo()}
+            onClick={() => {
+              playCuteClickSound();
+              engineRef.current?.undo();
+            }}
             aria-label="Undo"
             data-testid="undo-btn"
-            className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 disabled:opacity-35 active:scale-95"
+            className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 disabled:opacity-35 active:scale-95"
           >
-            <Undo2 className="h-6 w-6" />
+            <Undo2 className="h-5 w-5 sm:h-6 sm:w-6" />
           </button>
 
           <button
             type="button"
             disabled={!canRedo}
-            onClick={() => engineRef.current?.redo()}
+            onClick={() => {
+              playCuteClickSound();
+              engineRef.current?.redo();
+            }}
             aria-label="Redo"
             data-testid="redo-btn"
-            className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 disabled:opacity-35 active:scale-95"
+            className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 disabled:opacity-35 active:scale-95"
           >
-            <Redo2 className="h-6 w-6" />
+            <Redo2 className="h-5 w-5 sm:h-6 sm:w-6" />
           </button>
         </div>
 
@@ -336,68 +650,104 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
         <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(1, Number((z - 0.35).toFixed(2))))}
+            onClick={() => {
+              playCuteClickSound();
+              setZoom((z) => Math.max(1, Number((z - 0.35).toFixed(2))));
+            }}
             disabled={zoom <= 1}
             aria-label="Zoom out"
-            className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
+            className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
           >
-            <ZoomOut className="h-5 w-5" />
+            <ZoomOut className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
           {zoom > 1 && (
             <button
               type="button"
-              onClick={resetZoom}
+              onClick={() => {
+                playCuteClickSound();
+                resetZoom();
+              }}
               aria-label="Reset zoom"
-              className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-800 active:scale-95"
+              className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-800 active:scale-95"
             >
-              <RotateCcw className="h-5 w-5" />
+              <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
           )}
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(4, Number((z + 0.35).toFixed(2))))}
+            onClick={() => {
+              playCuteClickSound();
+              setZoom((z) => Math.min(4, Number((z + 0.35).toFixed(2))));
+            }}
             disabled={zoom >= 4}
             aria-label="Zoom in"
-            className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
+            className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
           >
-            <ZoomIn className="h-5 w-5" />
+            <ZoomIn className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
         </div>
 
-        {/* Peek, Clear, Save */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Peek, Clear, Print, Save */}
+        <div className="flex items-center gap-1 sm:gap-2">
           {referenceSrc && (
             <button
               type="button"
-              onClick={() => setShowPeek((v) => !v)}
+              onClick={() => {
+                playCuteClickSound();
+                setShowPeek((v) => !v);
+              }}
               aria-label="Toggle colour reference hint"
               data-testid="peek-btn"
-              className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl shadow-xs active:scale-95 ${
+              className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl shadow-xs active:scale-95 ${
                 showPeek ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700'
               }`}
             >
-              {showPeek ? <EyeOff className="h-6 w-6" /> : <Eye className="h-6 w-6" />}
+              {showPeek ? <EyeOff className="h-5 w-5 sm:h-6 sm:w-6" /> : <Eye className="h-5 w-5 sm:h-6 sm:w-6" />}
             </button>
           )}
 
           <button
             type="button"
-            onClick={() => setConfirmClear(true)}
+            onClick={() => {
+              setTrashAnim(true);
+              playTrashLidPop();
+              window.setTimeout(() => setTrashAnim(false), 550);
+              setConfirmClear(true);
+            }}
             aria-label="Clear page"
+            title="Clear page"
             data-testid="clear-btn"
-            className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 active:scale-95"
+            className={`group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-rose-500 hover:via-pink-500 hover:to-orange-400 hover:text-white hover:shadow-md active:translate-y-0 active:scale-90 ${
+              trashAnim ? 'animate-snug-trash bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 text-white shadow-md' : ''
+            }`}
           >
-            <Trash2 className="h-6 w-6" />
+            <CuteTrashIcon open={trashAnim} />
           </button>
 
           <button
             type="button"
-            onClick={handleExportPng}
-            aria-label="Save picture as PNG"
-            data-testid="export-btn"
-            className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow active:scale-95"
+            onClick={() => void handlePrint()}
+            aria-label="Print colouring page"
+            title="Print page"
+            data-testid="print-btn"
+            className={`group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-indigo-500 hover:via-violet-500 hover:to-sky-500 hover:text-white hover:shadow-md active:translate-y-0 active:scale-90 ${
+              printingAnim ? 'animate-snug-print bg-gradient-to-br from-indigo-500 via-violet-500 to-sky-500 text-white shadow-md' : ''
+            }`}
           >
-            <Download className="h-6 w-6" />
+            <CutePrinterIcon rolling={printingAnim} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportPng()}
+            aria-label="Save picture as PNG"
+            title="Save picture"
+            data-testid="export-btn"
+            className={`group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-emerald-400 hover:via-teal-500 hover:to-sky-500 hover:shadow-md active:translate-y-0 active:scale-90 ${
+              downloadAnim ? 'animate-snug-download bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 shadow-md' : ''
+            }`}
+          >
+            <CuteDownloadIcon dropping={downloadAnim} />
           </button>
         </div>
       </header>
@@ -407,22 +757,35 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
         {/* Tools + Brush Sizes Rail (Left in landscape, below canvas in portrait) */}
         <aside className="order-2 landscape:order-1 lg:order-1 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-r lg:border-t-0 lg:border-r border-orange-200/80 px-2 py-2 flex flex-row landscape:flex-col lg:flex-col items-center justify-between gap-2 overflow-x-auto landscape:overflow-y-auto no-scrollbar">
           <div className="flex flex-row landscape:flex-col lg:flex-col items-center gap-1.5 sm:gap-2">
-            {TOOLS.map(({ id, label, icon: Icon }) => {
+            {TOOLS.map(({ id, label }) => {
               const active = tool === id;
+              const isRainbow = id === 'rainbow';
               return (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setTool(id)}
+                  onClick={() => {
+                    setTool(id);
+                    setAnimTool(id);
+                    playToolSelectSound(id);
+                    window.setTimeout(() => setAnimTool((cur) => (cur === id ? null : cur)), 700);
+                  }}
                   aria-label={label}
+                  title={label}
                   data-testid={`tool-${id}`}
-                  className={`flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 flex-col items-center justify-center rounded-2xl transition-transform active:scale-95 ${
+                  className={`group flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 flex-col items-center justify-center rounded-2xl transition-transform duration-200 hover:-translate-y-0.5 active:scale-90 ${
                     active
-                      ? 'bg-orange-500 text-white shadow-md scale-105 ring-2 ring-orange-300'
-                      : 'bg-orange-50 text-slate-700 hover:bg-orange-100'
+                      ? isRainbow
+                        ? 'animate-snug-gradient bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 text-white shadow-md scale-105 ring-2 ring-pink-300'
+                        : 'bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md scale-105 ring-2 ring-orange-300'
+                      : 'bg-orange-50 text-slate-700 hover:bg-orange-100 hover:shadow-xs'
                   }`}
                 >
-                  <Icon className="h-6 w-6 sm:h-7 sm:w-7" />
+                  <CuteToolIcon
+                    toolId={id}
+                    selectedColor={tool === 'rainbow' ? '' : color}
+                    playing={animTool === id}
+                  />
                 </button>
               );
             })}
@@ -435,7 +798,10 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                 <button
                   key={sz.id}
                   type="button"
-                  onClick={() => setSizeIdx(idx)}
+                  onClick={() => {
+                    playCuteClickSound();
+                    setSizeIdx(idx);
+                  }}
                   aria-label={`${sz.label} size`}
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 ${
                     sizeIdx === idx ? 'bg-amber-200 ring-2 ring-orange-500 scale-105' : 'bg-slate-100'
@@ -516,7 +882,10 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
               return (
                 <button
                   type="button"
-                  onClick={() => setShowRainbowPicker(true)}
+                  onClick={() => {
+                    playCuteClickSound();
+                    setShowRainbowPicker(true);
+                  }}
                   aria-label="Pick any rainbow colour"
                   title="Pick any colour"
                   data-testid="rainbow-colour-picker-btn"
@@ -542,6 +911,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                   key={swatch.hex}
                   type="button"
                   onClick={() => {
+                    playCuteClickSound();
                     setColor(swatch.hex);
                     if (tool === 'eraser' || tool === 'rainbow') setTool('bucket');
                   }}
@@ -581,7 +951,10 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
             <div className="flex items-center justify-center gap-4">
               <button
                 type="button"
-                onClick={() => setConfirmClear(false)}
+                onClick={() => {
+                  playCuteClickSound();
+                  setConfirmClear(false);
+                }}
                 aria-label="Cancel clear"
                 className="flex h-16 w-24 items-center justify-center rounded-2xl bg-slate-200 text-slate-700 active:scale-95"
               >
@@ -590,6 +963,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
               <button
                 type="button"
                 onClick={() => {
+                  playMacTrashSound();
                   engineRef.current?.clear();
                   setConfirmClear(false);
                 }}

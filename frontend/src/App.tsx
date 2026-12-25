@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Book, PageItem, SyncState } from './types';
 import { getLocalCatalog, getSavedDrawingIds, requestPersistentStorage } from './storage/db';
 import { ensurePageCached, syncBookPages, syncBooks } from './storage/sync';
@@ -40,6 +40,11 @@ export function App() {
   const [activePage, setActivePage] = useState<PageItem | null>(null);
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const [newCount, setNewCount] = useState(0);
+  const [syncNotice, setSyncNotice] = useState<{
+    tone: 'new' | 'uptodate' | 'offline';
+    message: string;
+    id: number;
+  } | null>(null);
   const [showLegal, setShowLegal] = useState(false);
   const [legalInitialTab, setLegalInitialTab] = useState<LegalTab>('privacy');
   const [showCookieConsent, setShowCookieConsent] = useState(() => !hasParentCookieConsent());
@@ -80,19 +85,70 @@ export function App() {
     [openBookById],
   );
 
-  const runBookSync = useCallback(async () => {
+  const activeBookRef = useRef<Book | null>(null);
+  const bookPagesCountRef = useRef(0);
+  const syncingRef = useRef(false);
+  activeBookRef.current = activeBook;
+  bookPagesCountRef.current = bookPages.length;
+
+  const runBookSync = useCallback(async (manual = false) => {
+    if (syncingRef.current && !manual) return [];
+    syncingRef.current = true;
     setSyncState('syncing');
-    const result = await syncBooks();
-    setBooks(result.books);
-    if (!result.online) {
-      setSyncState('offline');
-    } else if (result.addedCount > 0) {
-      setNewCount(result.addedCount);
-      setSyncState('updated');
-    } else {
-      setSyncState('synced');
+    try {
+      const result = await syncBooks();
+      setBooks(result.books);
+
+      let extraBookNewPages = 0;
+      const currentBook = activeBookRef.current;
+      if (manual && result.online && currentBook) {
+        const prevCount = bookPagesCountRef.current;
+        const freshPages = await syncBookPages(currentBook.id);
+        setBookPages(freshPages);
+        if (freshPages.length > prevCount) {
+          extraBookNewPages = freshPages.length - prevCount;
+        }
+      }
+
+      const totalNewImages = Math.max(result.newImagesCount, extraBookNewPages);
+
+      if (!result.online) {
+        setSyncState('offline');
+        if (manual) {
+          setSyncNotice({
+            tone: 'offline',
+            message: 'Offline & ready! All your saved pictures are right here.',
+            id: Date.now(),
+          });
+        }
+      } else if (totalNewImages > 0 || result.addedCount > 0) {
+        setNewCount(totalNewImages || result.addedCount);
+        setSyncState('updated');
+        if (manual) {
+          const imgLabel = totalNewImages === 1 ? 'picture' : 'pictures';
+          setSyncNotice({
+            tone: 'new',
+            message:
+              totalNewImages > 0
+                ? `Yay! ${totalNewImages} brand-new ${imgLabel} downloaded for you!`
+                : `Yay! ${result.addedCount} brand-new colouring book${result.addedCount === 1 ? '' : 's'} downloaded!`,
+            id: Date.now(),
+          });
+        }
+      } else {
+        setSyncState('synced');
+        if (manual) {
+          setSyncNotice({
+            tone: 'uptodate',
+            message: "You're all caught up! Every cute picture is already here to paint!",
+            id: Date.now(),
+          });
+        }
+      }
+      return result.books;
+    } finally {
+      syncingRef.current = false;
     }
-    return result.books;
   }, []);
 
   useEffect(() => {
@@ -239,9 +295,11 @@ export function App() {
         progressVersion={progressVersion}
         syncState={syncState}
         newCount={newCount}
+        syncNotice={syncNotice}
+        onDismissSyncNotice={() => setSyncNotice(null)}
         onSelectBook={(b) => void handleSelectBook(b)}
         onSelectPage={handleSelectPage}
-        onManualSync={() => void runBookSync()}
+        onManualSync={() => void runBookSync(true)}
         onOpenLegal={() => {
           setLegalInitialTab('privacy');
           setShowLegal(true);

@@ -53,6 +53,16 @@ for (const vp of VIEWPORTS) {
     expect(overflowHome).toBe(false);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `home-${vp.name}.png`) });
 
+    // Verify manual Refresh button shows cute centered alert card on desktop
+    if (vp.name === 'desktop') {
+      await page.getByTestId('refresh-sync-btn').click();
+      await expect(page.getByTestId('sync-toast')).toBeVisible({ timeout: 5_000 });
+      await page.waitForTimeout(450);
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'refresh-alert-desktop.png') });
+      await page.getByRole('button', { name: 'Dismiss update message' }).click();
+      await expect(page.getByTestId('sync-toast')).toBeHidden();
+    }
+
     // Open Animals category and verify SEO URL + title
     await page.getByTestId('book-card-animals').click();
     await expect(page).toHaveURL(/\/category\/animals$/);
@@ -99,10 +109,18 @@ for (const vp of VIEWPORTS) {
       await expect(picker).toBeHidden();
     }
 
-    // Paint Bucket fill + active stylus Rainbow stroke
+    // Paint Bucket drag/scroll must NOT drop paint (undo stays disabled), then clean tap fills!
     await page.getByTestId('tool-bucket').click();
     await page.getByTestId('swatch-#EC4899').click();
-    await page.mouse.click(box!.x + box!.width * 0.52, box!.y + box!.height * 0.6);
+    await page.mouse.move(box!.x + box!.width * 0.4, box!.y + box!.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box!.x + box!.width * 0.65, box!.y + box!.height * 0.5, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.getByTestId('undo-btn')).toBeDisabled();
+
+    // Clean Paint Bucket tap fills (piglet tummy at 0.65, 0.58) + active stylus Rainbow stroke
+    await page.mouse.click(box!.x + box!.width * 0.65, box!.y + box!.height * 0.58);
+    await expect(page.getByTestId('undo-btn')).toBeEnabled();
 
     await page.getByTestId('tool-rainbow').click();
     await page.evaluate(
@@ -140,7 +158,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.14');
+  expect((await verRes.json()).version).toBe('0.0.15');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);

@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  CheckCircle2,
   CloudDownload,
   CloudOff,
-  RefreshCw,
   Search,
   ShieldCheck,
   Smartphone,
@@ -15,6 +13,7 @@ import type { Book, PageItem, SyncState } from '../types';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingPreview } from '../storage/db';
 import { downloadBookOffline } from '../storage/sync';
+import { playBackSound, playCuteClickSound, playDownloadSound } from '../engine/sounds';
 
 interface HomeViewProps {
   books: Book[];
@@ -25,6 +24,8 @@ interface HomeViewProps {
   progressVersion: number;
   syncState: SyncState;
   newCount: number;
+  syncNotice: { tone: 'new' | 'uptodate' | 'offline'; message: string; id: number } | null;
+  onDismissSyncNotice: () => void;
   onSelectBook: (book: Book | null) => void;
   onSelectPage: (page: PageItem) => void;
   onManualSync: () => void;
@@ -65,6 +66,7 @@ function BookCard({ book, onClick }: { book: Book; onClick: () => void }) {
       href={`/category/${encodeURIComponent(book.id)}`}
       onClick={(e) => {
         e.preventDefault();
+        playCuteClickSound();
         onClick();
       }}
       data-testid={`book-card-${book.id}`}
@@ -125,6 +127,7 @@ function PageCard({
       href={`/category/${encodeURIComponent(page.bookId)}/${encodeURIComponent(page.id)}`}
       onClick={(e) => {
         e.preventDefault();
+        playCuteClickSound();
         onClick();
       }}
       data-testid={`page-card-${page.id}`}
@@ -163,6 +166,26 @@ function PageCard({
   );
 }
 
+function ChunkyRefreshIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="5.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M10.5 22.5A14 14 0 0 1 34.8 14.2" />
+      <path d="M35.5 8.5v6.5h-6.5" />
+      <path d="M37.5 25.5A14 14 0 0 1 13.2 33.8" />
+      <path d="M12.5 39.5V33h6.5" />
+    </svg>
+  );
+}
+
 export function HomeView({
   books,
   activeBook,
@@ -172,6 +195,8 @@ export function HomeView({
   progressVersion,
   syncState,
   newCount,
+  syncNotice,
+  onDismissSyncNotice,
   onSelectBook,
   onSelectPage,
   onManualSync,
@@ -179,6 +204,20 @@ export function HomeView({
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
   const [dlProgress, setDlProgress] = useState<{ done: number; total: number } | null>(null);
+  const [spinning, setSpinning] = useState(false);
+
+  useEffect(() => {
+    if (!syncNotice) return;
+    const t = window.setTimeout(() => onDismissSyncNotice(), 4500);
+    return () => window.clearTimeout(t);
+  }, [syncNotice, onDismissSyncNotice]);
+
+  const handleRefreshClick = () => {
+    playCuteClickSound();
+    setSpinning(true);
+    onManualSync();
+    window.setTimeout(() => setSpinning(false), 750);
+  };
 
   const filteredBooks = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -190,6 +229,7 @@ export function HomeView({
     if (!bookPages.length || dlProgress) return;
     setDlProgress({ done: 0, total: bookPages.length });
     await downloadBookOffline(bookPages, (done, total) => setDlProgress({ done, total }));
+    playDownloadSound();
     setTimeout(() => setDlProgress(null), 1200);
   };
 
@@ -198,31 +238,41 @@ export function HomeView({
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-[#FFF8F0]/95 backdrop-blur px-4 py-3 border-b border-orange-200/70">
         <div className="flex items-center gap-3 min-w-0">
           {activeBook ? (
-            <button
-              type="button"
-              onClick={() => onSelectBook(null)}
-              aria-label="Back to books"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow active:scale-95"
-            >
-              <ArrowLeft className="h-7 w-7" />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  playBackSound();
+                  onSelectBook(null);
+                }}
+                aria-label="Back to books"
+                title="Back"
+                className="group flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:from-orange-500 hover:via-rose-500 hover:to-amber-400 hover:shadow-md active:translate-y-0 active:scale-90"
+              >
+                <ArrowLeft className="h-7 w-7 transition-transform duration-200 group-hover:-translate-x-1 group-hover:scale-110" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl font-black text-slate-800 truncate">
+                  {activeBook.title}
+                </h1>
+              </div>
+            </>
           ) : (
-            <img
-              src="/logo.png"
-              alt="SnugPaint"
-              className="h-12 w-auto shrink-0 object-contain drop-shadow-xs"
-            />
+            <div className="flex flex-col items-start min-w-0">
+              <h1 className="m-0 leading-none">
+                <img
+                  src="/logo-wordmark.png"
+                  alt="SnugPaint — Tap, Paint & Play! Free Kids Colouring Books"
+                  className="h-11 sm:h-13 w-auto object-contain"
+                />
+              </h1>
+              {books.length > 0 && (
+                <p className="mt-0.5 text-xs sm:text-sm font-extrabold text-orange-500">
+                  Tap, Paint &amp; Play!
+                </p>
+              )}
+            </div>
           )}
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-800 truncate">
-              {activeBook ? activeBook.title : 'SnugPaint'}
-            </h1>
-            {!activeBook && books.length > 0 && (
-              <p className="text-xs sm:text-sm font-extrabold text-orange-500">
-                Tap, Paint &amp; Play!
-              </p>
-            )}
-          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -232,36 +282,125 @@ export function HomeView({
               onClick={handleDownloadBook}
               disabled={Boolean(dlProgress)}
               aria-label="Save entire book offline"
-              className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-sm active:scale-95 disabled:opacity-75"
+              title="Save all pictures in this category for offline play"
+              data-testid="save-offline-btn"
+              className={`animate-snug-gradient group flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-2 text-xs sm:text-sm font-black text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95 ring-2 ring-white/80 disabled:opacity-90 ${
+                dlProgress
+                  ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-sky-500 shadow-teal-500/25'
+                  : 'bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 shadow-fuchsia-500/25'
+              }`}
             >
-              <CloudDownload className="h-4 w-4" />
-              <span>{dlProgress ? `${dlProgress.done}/${dlProgress.total}` : 'Save Offline'}</span>
+              <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white/25">
+                <CloudDownload
+                  className={`h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 ${
+                    dlProgress ? 'animate-bounce' : 'group-hover:translate-y-0.5 group-hover:scale-110'
+                  }`}
+                />
+              </span>
+              <span className="whitespace-nowrap">
+                {dlProgress ? `Saving ${dlProgress.done}/${dlProgress.total}` : 'Save Offline'}
+              </span>
             </button>
           )}
 
           <button
             type="button"
-            onClick={onManualSync}
-            aria-label="Sync colouring books"
-            className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95"
+            onClick={handleRefreshClick}
+            aria-label="Refresh colouring books"
+            title="Refresh & check for new colouring pages"
+            data-testid="refresh-sync-btn"
+            className={`animate-snug-gradient group flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-2 text-xs sm:text-sm font-black text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95 ring-2 ring-white/80 ${
+              syncState === 'offline'
+                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-400 shadow-amber-500/25'
+                : syncState === 'syncing' || spinning
+                  ? 'bg-gradient-to-r from-orange-500 via-pink-500 to-violet-500 shadow-pink-500/25'
+                  : 'bg-gradient-to-r from-sky-500 via-teal-400 to-emerald-500 shadow-teal-500/25'
+            }`}
           >
-            {syncState === 'syncing' && <RefreshCw className="h-4 w-4 animate-spin text-orange-500" />}
-            {syncState === 'offline' && <CloudOff className="h-4 w-4 text-amber-600" />}
-            {(syncState === 'synced' || syncState === 'idle' || syncState === 'updated') && (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            )}
-            <span className="hidden sm:inline">
-              {syncState === 'syncing'
-                ? 'Checking…'
+            <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white/25">
+              {syncState === 'offline' && !spinning ? (
+                <CloudOff className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+              ) : (
+                <ChunkyRefreshIcon
+                  className={`h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-500 ${
+                    syncState === 'syncing' || spinning ? 'animate-spin' : 'group-hover:rotate-180'
+                  }`}
+                />
+              )}
+            </span>
+            <span className="whitespace-nowrap">
+              {syncState === 'syncing' || spinning
+                ? 'Refreshing…'
                 : syncState === 'offline'
-                  ? 'Offline Ready'
+                  ? 'Offline'
                   : newCount > 0
-                    ? `+${newCount} New!`
-                    : 'Ready Offline'}
+                    ? `Refresh · +${newCount}`
+                    : 'Refresh'}
             </span>
           </button>
         </div>
       </header>
+
+      {syncNotice && (
+        <div
+          key={syncNotice.id}
+          role="status"
+          aria-live="polite"
+          data-testid="sync-toast"
+          onClick={onDismissSyncNotice}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-xs p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-snug-pop w-full max-w-xs overflow-hidden rounded-[2rem] bg-white text-center shadow-2xl ring-4 ring-white/90"
+          >
+            <div
+              className={`px-6 pt-6 pb-5 text-white ${
+                syncNotice.tone === 'new'
+                  ? 'bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500'
+                  : syncNotice.tone === 'offline'
+                    ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500'
+                    : 'bg-gradient-to-br from-sky-400 via-violet-500 to-pink-500'
+              }`}
+            >
+              <div className="mx-auto animate-snug-float flex h-16 w-16 items-center justify-center rounded-3xl bg-white/25 text-4xl shadow-inner ring-2 ring-white/50">
+                {syncNotice.tone === 'new' ? '🎉' : syncNotice.tone === 'offline' ? '☁️' : '🎨'}
+              </div>
+              <h2 className="mt-3 text-lg font-black tracking-tight">
+                {syncNotice.tone === 'new'
+                  ? 'New Pictures Ready!'
+                  : syncNotice.tone === 'offline'
+                    ? 'Offline & Ready!'
+                    : 'All Sparkly & Up to Date!'}
+              </h2>
+            </div>
+
+            <div className="px-6 py-5 space-y-4">
+              <p className="text-sm font-bold leading-relaxed text-slate-700">
+                {syncNotice.message}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  playCuteClickSound();
+                  onDismissSyncNotice();
+                }}
+                aria-label="Dismiss update message"
+                className={`animate-snug-gradient inline-flex w-full items-center justify-center gap-1.5 rounded-2xl px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 active:scale-95 ${
+                  syncNotice.tone === 'new'
+                    ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500'
+                    : syncNotice.tone === 'offline'
+                      ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                      : 'bg-gradient-to-r from-sky-500 via-violet-500 to-pink-500'
+                }`}
+              >
+                <Sparkles className="h-4 w-4" />
+                {syncNotice.tone === 'new' ? 'Yay, Let’s Paint!' : 'Awesome!'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="flex-1 mx-auto w-full max-w-6xl p-4 sm:p-6">
         {!activeBook ? (

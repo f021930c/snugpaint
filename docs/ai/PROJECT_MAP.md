@@ -39,6 +39,7 @@
 │   ├── vite.config.ts                  # Vite + Tailwind v4 + Workbox PWA (next-launch SW updates)
 │   ├── playwright.config.ts            # Cross-resolution Playwright test config
 │   ├── public/
+│   │   ├── logo-wordmark.png           # Tightly-cropped transparent SnugPaint website header wordmark
 │   │   ├── logo.png                    # Tightly-cropped transparent SnugPaint paintbrush & crayon mascot logo
 │   │   ├── icon-512.png                # 512x512 transparent PWA & store icon
 │   │   ├── icon-192.png                # 192x192 transparent PWA icon
@@ -55,14 +56,16 @@
 │   │   │   └── sync.ts                 # SHA-256 verified incremental catalog sync
 │   │   ├── engine/
 │   │   │   ├── palette.ts              # Kid-friendly 15-colour palette & brush sizes
+│   │   │   ├── sounds.ts               # Web Audio sounds (tool select, bucket splash, live pencil/brush/rainbow drawing, Mac trash, printer, download)
 │   │   │   ├── floodFill.ts            # Fast scanline flood-fill with 1px anti-alias dilation
 │   │   │   ├── floodFill.test.ts       # Vitest unit tests for flood-fill
 │   │   │   └── canvasEngine.ts         # Decoupled Canvas 2D engine (6 tools, undo/redo, PNG export)
 │   │   ├── hooks/
 │   │   │   └── useOfflineImage.ts      # Offline-first IndexedDB blob URL hook
 │   │   └── components/
-│   │       ├── HomeView.tsx            # 8-category Colouring Book shelf, search, Save Offline, Android App & Legal links
-│   │       ├── ColouringWorkspace.tsx  # Responsive portrait/landscape studio, stylus/palm rejection, Peek card
+│   │       ├── HomeView.tsx            # 8-category shelf, wordmark logo, animated Refresh + centered alert, search, Save Offline & Legal links
+│   │       ├── ColouringWorkspace.tsx  # Responsive studio, stylus/palm rejection, tap-only Bucket, animated Trash/Print/Download/Back buttons
+│   │       ├── CuteToolIcons.tsx       # Original Lucide tool icons + hover/click animations (bucket spill, pencil/highlighter/brush curved strokes, eraser rub)
 │   │       ├── RainbowColourPicker.tsx # Touch/stylus-friendly 2D HSV rainbow custom colour picker modal
 │   │       ├── CookieConsentModal.tsx  # Animated parent-only Cookie & Offline Storage consent popup
 │   │       └── LegalModal.tsx          # Production Privacy/Kids Safety, Terms/Liability, Cookies & Data Disclosure
