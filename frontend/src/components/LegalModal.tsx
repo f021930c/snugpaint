@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Cookie, FileText, ShieldCheck, X } from 'lucide-react';
 import { playCuteClickSound } from '../engine/sounds';
+import { PopupHeaderStars, PopupRainbowBar, SnugSwirlSvg } from './PopupChrome';
 
 export type LegalTab = 'privacy' | 'terms' | 'data';
 
@@ -20,18 +21,22 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
       aria-label="Parents, Privacy, Terms and Cookie Information"
       data-testid="legal-modal"
     >
-      <div className="animate-snug-pop flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] bg-white shadow-2xl ring-1 ring-slate-200">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-amber-50 via-rose-50 to-sky-50 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-xs">
-              <ShieldCheck className="h-6 w-6" />
+      <div className="animate-snug-pop flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border-4 border-white bg-white shadow-[0_18px_40px_rgba(30,41,59,0.2)]">
+        {/* Sunny sky-to-cobalt header */}
+        <div
+          className="relative flex items-center justify-between px-5 py-4 text-white"
+          style={{ background: 'linear-gradient(155deg, #38BDF8 0%, #2563EB 100%)' }}
+        >
+          <PopupHeaderStars />
+          <div className="relative z-10 flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-[0_4px_0_rgba(15,23,42,0.12)]">
+              <SnugSwirlSvg size={30} />
             </span>
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
+              <h2 className="text-lg sm:text-xl font-bold leading-tight [text-shadow:0_2px_0_rgba(15,23,42,0.14)]">
                 Parents &amp; Legal Info
               </h2>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-medium text-white/90">
                 SnugPaint &bull; Effective December 2026
               </p>
             </div>
@@ -43,11 +48,13 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
               onClose();
             }}
             aria-label="Close legal info"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-100 active:scale-95"
+            className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-xs transition hover:bg-white active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        <PopupRainbowBar />
 
         {/* Tabs — centered cleanly: on mobile, Privacy & Terms on row 1, Cookies & Data centered on row 2 */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 border-b border-slate-200 bg-slate-50/80 px-3 sm:px-5 py-3">
@@ -258,7 +265,7 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
               playCuteClickSound();
               onClose();
             }}
-            className="rounded-2xl bg-slate-900 px-5 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-slate-800 active:scale-95"
+            className="rounded-full bg-[#F97316] px-6 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#C2410C] transition hover:-translate-y-0.5 hover:bg-[#FB923C] active:translate-y-1 active:shadow-[0_1px_0_#C2410C]"
           >
             Done
           </button>

@@ -13,6 +13,7 @@ import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingPreview } from '../storage/db';
 import { playBackSound, playCuteClickSound } from '../engine/sounds';
 import { SnugPaintLoader } from './SnugPaintLoader';
+import { FourPointStar, PopupHeaderStars, PopupRainbowBar, SnugSwirlSvg } from './PopupChrome';
 
 interface HomeViewProps {
   books: Book[];
@@ -311,25 +312,32 @@ export function HomeView({
           aria-live="polite"
           data-testid="sync-toast"
           onClick={onDismissSyncNotice}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-snug-pop w-full max-w-xs overflow-hidden rounded-[2rem] bg-white text-center shadow-2xl ring-4 ring-white/90"
+            className="animate-snug-pop w-full max-w-[340px] overflow-hidden rounded-[28px] border-4 border-white bg-white text-center shadow-[0_18px_40px_rgba(30,41,59,0.18)]"
           >
             <div
-              className={`px-6 pt-6 pb-5 text-white ${
-                syncNotice.tone === 'new'
-                  ? 'bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500'
-                  : syncNotice.tone === 'offline'
-                    ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500'
-                    : 'bg-gradient-to-br from-sky-400 via-violet-500 to-pink-500'
-              }`}
+              className="relative flex flex-col items-center gap-3 px-6 pt-6 pb-6 text-white"
+              style={{
+                background:
+                  syncNotice.tone === 'new'
+                    ? 'linear-gradient(155deg, #34D399 0%, #0D9488 100%)'
+                    : syncNotice.tone === 'offline'
+                      ? 'linear-gradient(155deg, #FBBF24 0%, #EA580C 100%)'
+                      : 'linear-gradient(155deg, #38BDF8 0%, #2563EB 100%)',
+              }}
             >
-              <div className="mx-auto animate-snug-float flex h-16 w-16 items-center justify-center rounded-3xl bg-white/25 text-4xl shadow-inner ring-2 ring-white/50">
-                {syncNotice.tone === 'new' ? '🎉' : syncNotice.tone === 'offline' ? '☁️' : '🎨'}
+              <PopupHeaderStars />
+              <div className="animate-snug-float flex h-16 w-16 items-center justify-center rounded-[20px] bg-white shadow-[0_6px_0_rgba(15,23,42,0.12)]">
+                {syncNotice.tone === 'offline' ? (
+                  <CloudOff className="h-9 w-9 text-amber-500" />
+                ) : (
+                  <SnugSwirlSvg size={42} />
+                )}
               </div>
-              <h2 className="mt-3 text-lg font-black tracking-tight">
+              <h2 className="text-[23px] font-bold leading-tight [text-shadow:0_2px_0_rgba(15,23,42,0.14)]">
                 {syncNotice.tone === 'new'
                   ? 'New Pictures Ready!'
                   : syncNotice.tone === 'offline'
@@ -338,8 +346,10 @@ export function HomeView({
               </h2>
             </div>
 
-            <div className="px-6 py-5 space-y-4">
-              <p className="text-sm font-bold leading-relaxed text-slate-700">
+            <PopupRainbowBar />
+
+            <div className="flex flex-col items-center gap-5 bg-white px-6 pt-5 pb-6">
+              <p className="max-w-[280px] text-[16.5px] font-medium leading-[1.45] text-slate-700">
                 {syncNotice.message}
               </p>
               <button
@@ -349,16 +359,10 @@ export function HomeView({
                   onDismissSyncNotice();
                 }}
                 aria-label="Dismiss update message"
-                className={`animate-snug-gradient inline-flex w-full items-center justify-center gap-1.5 rounded-2xl px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 active:scale-95 ${
-                  syncNotice.tone === 'new'
-                    ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500'
-                    : syncNotice.tone === 'offline'
-                      ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-                      : 'bg-gradient-to-r from-sky-500 via-violet-500 to-pink-500'
-                }`}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-6 py-3 text-[18px] font-bold text-white shadow-[0_5px_0_#C2410C] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#FB923C] hover:shadow-[0_6px_0_#C2410C] active:translate-y-1 active:shadow-[0_1px_0_#C2410C]"
               >
-                <Sparkles className="h-4 w-4" />
-                {syncNotice.tone === 'new' ? 'Yay, Let’s Paint!' : 'Awesome!'}
+                <FourPointStar size={20} />
+                <span>{syncNotice.tone === 'new' ? 'Yay, Let’s Paint!' : 'Awesome!'}</span>
               </button>
             </div>
           </div>

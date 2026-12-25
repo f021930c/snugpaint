@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { Check, Palette, Sparkles, X } from 'lucide-react';
+import { Palette, Sparkles, X } from 'lucide-react';
 import { playCuteClickSound } from '../engine/sounds';
+import { FourPointStar, PopupHeaderStars, PopupRainbowBar } from './PopupChrome';
 
 interface RainbowColourPickerProps {
   initialHex: string;
@@ -95,26 +96,32 @@ export function RainbowColourPicker({ initialHex, onSelect, onClose }: RainbowCo
       onClick={onClose}
     >
       <div
-        className="animate-snug-pop w-full max-w-sm overflow-hidden rounded-[2rem] bg-white shadow-2xl ring-2 ring-orange-200/80"
+        className="animate-snug-pop w-full max-w-sm overflow-hidden rounded-[28px] border-4 border-white bg-white shadow-[0_18px_40px_rgba(30,41,59,0.2)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 px-5 py-3.5 border-b border-orange-100">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 text-white shadow-xs">
+        {/* Sunny sky-to-cobalt header */}
+        <div
+          className="relative flex items-center justify-between px-5 py-4 text-white"
+          style={{ background: 'linear-gradient(155deg, #38BDF8 0%, #2563EB 100%)' }}
+        >
+          <PopupHeaderStars />
+          <div className="relative z-10 flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-orange-500 shadow-[0_4px_0_rgba(15,23,42,0.12)]">
               <Palette className="h-5 w-5" />
             </span>
-            <h2 className="text-lg font-black text-slate-900">Pick Any Colour!</h2>
+            <h2 className="text-xl font-bold [text-shadow:0_2px_0_rgba(15,23,42,0.14)]">Pick Any Colour!</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close colour picker"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 shadow-xs ring-1 ring-slate-200 hover:bg-slate-100 active:scale-95"
+            className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-xs hover:bg-white active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        <PopupRainbowBar />
 
         <div className="p-5 space-y-4">
           {/* 2D Saturation / Brightness Square */}
@@ -222,10 +229,10 @@ export function RainbowColourPicker({ initialHex, onSelect, onClose }: RainbowCo
               playCuteClickSound();
               onSelect(currentHex);
             }}
-            className="animate-snug-gradient flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-pink-500 to-violet-500 px-5 py-3.5 text-base font-black text-white shadow-lg transition hover:-translate-y-0.5 active:scale-[0.98]"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-6 py-3.5 text-[18px] font-bold text-white shadow-[0_5px_0_#C2410C] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#FB923C] hover:shadow-[0_6px_0_#C2410C] active:translate-y-1 active:shadow-[0_1px_0_#C2410C]"
           >
-            <Check className="h-5 w-5" />
-            Use This Colour!
+            <FourPointStar size={20} />
+            <span>Use This Colour!</span>
           </button>
         </div>
       </div>

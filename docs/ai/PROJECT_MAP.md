@@ -39,6 +39,7 @@
 │   ├── vite.config.ts                  # Vite + Tailwind v4 + Workbox PWA (next-launch SW updates)
 │   ├── playwright.config.ts            # Cross-resolution Playwright test config
 │   ├── public/
+│   │   ├── fonts/fredoka.woff2         # Self-hosted Fredoka rounded variable font (30 KB, 100% offline)
 │   │   ├── logo-wordmark.png           # Tightly-cropped transparent SnugPaint website header wordmark
 │   │   ├── favicon.ico                 # Multi-res (16/32/48) transparent swirl emblem favicon
 │   │   ├── favicon-32.png              # 32x32 transparent favicon

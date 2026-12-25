@@ -29,6 +29,7 @@ import {
 import { RainbowColourPicker } from './RainbowColourPicker';
 import { CuteToolIcon } from './CuteToolIcons';
 import { SnugPaintLoader } from './SnugPaintLoader';
+import { PopupHeaderStars, PopupRainbowBar } from './PopupChrome';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingProgress, saveDrawingProgress } from '../storage/db';
 
@@ -976,37 +977,59 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
 
       {/* Kid-Friendly Visual Clear Confirmation Modal (still 1-tap Undoable!) */}
       {confirmClear && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-xs rounded-3xl bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-              <Trash2 className="h-9 w-9" />
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+          onClick={() => setConfirmClear(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-snug-pop w-full max-w-[320px] overflow-hidden rounded-[28px] border-4 border-white bg-white text-center shadow-[0_18px_40px_rgba(30,41,59,0.2)]"
+          >
+            <div
+              className="relative flex flex-col items-center gap-3 px-6 pt-6 pb-5 text-white"
+              style={{ background: 'linear-gradient(155deg, #FB7185 0%, #E11D48 100%)' }}
+            >
+              <PopupHeaderStars />
+              <div className="animate-snug-float flex h-16 w-16 items-center justify-center rounded-[20px] bg-white text-rose-500 shadow-[0_6px_0_rgba(15,23,42,0.12)]">
+                <Trash2 className="h-9 w-9" />
+              </div>
+              <h2 className="text-[23px] font-bold leading-tight [text-shadow:0_2px_0_rgba(15,23,42,0.14)]">
+                Start Fresh?
+              </h2>
             </div>
-            <h2 className="text-xl font-black text-slate-800 mb-5">Start fresh?</h2>
-            <div className="flex items-center justify-center gap-4">
-              <button
-                type="button"
-                onClick={() => {
-                  playCuteClickSound();
-                  setConfirmClear(false);
-                }}
-                aria-label="Cancel clear"
-                className="flex h-16 w-24 items-center justify-center rounded-2xl bg-slate-200 text-slate-700 active:scale-95"
-              >
-                <X className="h-8 w-8" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playMacTrashSound();
-                  engineRef.current?.clear();
-                  setConfirmClear(false);
-                }}
-                aria-label="Confirm clear"
-                data-testid="confirm-clear-btn"
-                className="flex h-16 w-24 items-center justify-center rounded-2xl bg-rose-500 text-white shadow-lg active:scale-95"
-              >
-                <Check className="h-8 w-8" />
-              </button>
+
+            <PopupRainbowBar />
+
+            <div className="flex flex-col items-center gap-5 bg-white px-6 py-5">
+              <p className="text-[16px] font-medium text-slate-600">
+                Wipe this page clean to colour it again?
+              </p>
+              <div className="flex w-full items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playCuteClickSound();
+                    setConfirmClear(false);
+                  }}
+                  aria-label="Cancel clear"
+                  className="flex h-13 flex-1 items-center justify-center rounded-full bg-slate-100 text-slate-700 shadow-[0_4px_0_#CBD5E1] transition active:translate-y-1 active:shadow-[0_1px_0_#CBD5E1]"
+                >
+                  <X className="h-7 w-7" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playMacTrashSound();
+                    engineRef.current?.clear();
+                    setConfirmClear(false);
+                  }}
+                  aria-label="Confirm clear"
+                  data-testid="confirm-clear-btn"
+                  className="flex h-13 flex-1 items-center justify-center rounded-full bg-[#F97316] text-white shadow-[0_4px_0_#C2410C] transition hover:bg-[#FB923C] active:translate-y-1 active:shadow-[0_1px_0_#C2410C]"
+                >
+                  <Check className="h-7 w-7" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
