@@ -1,8 +1,15 @@
 # Release, Versioning & Google Play Store Signing Guide
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
-**Current Version:** `0.0.3`  
+**Current Version:** `0.0.4`  
 **Last Updated:** 2026-12-25
+
+## Locked Identity (NEVER Change in Future Updates)
+- **App & APK Display Name:** `SnugPaint`
+- **Android Package ID:** `uk.faleiro.snugpaint`
+- **Persistent Signing Keystore:** `/root/secrets/snugpaint-release.keystore` (alias `snugpaint`, gitignored — back up offline!)
+- **SHA-256 Fingerprint:** `9E:67:56:54:5D:10:B3:E9:4D:38:ED:F5:47:36:5D:FC:A8:31:2F:41:C6:75:7A:39:D5:AE:25:55:CB:D2:A2:2F` (already published in `/root/data/assetlinks.json` → `/.well-known/assetlinks.json`)
+- **Build Signed APK / Play Store AAB:** Run `/root/android/build-apk.sh` (reuses the exact same keystore, package ID, and `VERSION` automatically).
 
 ## 1. Minimal Semantic Versioning (GitHub)
 - Start at `0.0.1` (`VERSION` file, `frontend/package.json`, and GitHub tag `v0.0.1`).

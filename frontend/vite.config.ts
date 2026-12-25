@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       // Next-launch activation: never reloads mid-drawing!
       registerType: 'prompt',
-      includeAssets: ['icon.svg', 'robots.txt', 'sitemap.xml'],
+      includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'robots.txt', 'sitemap.xml'],
       manifest: {
         id: '/',
         name: 'SnugPaint — Kids Colouring',
@@ -22,12 +22,31 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'any',
         start_url: '/',
+        related_applications: [
+          {
+            platform: 'play',
+            id: 'uk.faleiro.snugpaint',
+            url: 'https://play.google.com/store/apps/details?id=uk.faleiro.snugpaint',
+          },
+        ],
         icons: [
+          {
+            src: '/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
+          {
+            src: '/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable',
+          },
           {
             src: '/icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable',
+            purpose: 'any',
           },
         ],
       },

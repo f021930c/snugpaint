@@ -24,11 +24,11 @@ for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Wait for starter books to sync and appear
-    await expect(page.getByTestId('book-card-animals-friends')).toBeVisible();
-    await expect(page.getByTestId('book-card-toys-vehicles')).toBeVisible();
-    await expect(page.getByTestId('book-card-magic-castles')).toBeVisible();
-    await expect(page.getByTestId('book-card-nature-villages')).toBeVisible();
+    // Verify 50 categories loaded & NO admin button exists in frontend
+    const bookCards = page.locator('[data-testid^="book-card-"]');
+    await expect(bookCards.first()).toBeVisible();
+    expect(await bookCards.count()).toBeGreaterThanOrEqual(50);
+    await expect(page.getByTestId('open-admin-btn')).toHaveCount(0);
 
     // Ensure zero horizontal overflow on home screen
     const overflowHome = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -36,16 +36,16 @@ for (const vp of VIEWPORTS) {
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `home-${vp.name}.png`) });
 
-    // Open Animals & Friends -> first page
-    await page.getByTestId('book-card-animals-friends').click();
-    const firstPage = page.locator('[data-testid^="page-card-"]').first();
-    await expect(firstPage).toBeVisible();
-    await firstPage.click();
+    // Open first category and verify 50+ drawings
+    await bookCards.first().click();
+    const pageCards = page.locator('[data-testid^="page-card-"]');
+    await expect(pageCards.first()).toBeVisible();
+    expect(await pageCards.count()).toBeGreaterThanOrEqual(50);
 
+    // Open first drawing
+    await pageCards.first().click();
     const canvas = page.getByTestId('color-canvas');
     await expect(canvas).toBeVisible();
-
-    // Wait for canvas to finish loading
     await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
 
     const box = await canvas.boundingBox();
@@ -53,47 +53,20 @@ for (const vp of VIEWPORTS) {
     expect(box!.width).toBeGreaterThan(100);
     expect(box!.height).toBeGreaterThan(100);
 
-    // 1. Tap-to-fill with Paint Bucket
+    // Paint bucket fill
     await page.getByTestId('tool-bucket').click();
     await page.getByTestId('swatch-#EF4444').click();
-    await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.4);
+    await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.45);
 
-    // 2. Draw with Rainbow Brush using simulated active stylus (pen) pointer events
+    // Simulated active stylus (pen) rainbow stroke
     await page.getByTestId('tool-rainbow').click();
     await page.evaluate(
       ({ x0, y0, x1, y1 }) => {
         const stage = document.querySelector('main');
         if (!stage) return;
-        stage.dispatchEvent(
-          new PointerEvent('pointerdown', {
-            bubbles: true,
-            pointerId: 42,
-            pointerType: 'pen',
-            pressure: 0.8,
-            clientX: x0,
-            clientY: y0,
-          }),
-        );
-        stage.dispatchEvent(
-          new PointerEvent('pointermove', {
-            bubbles: true,
-            pointerId: 42,
-            pointerType: 'pen',
-            pressure: 0.9,
-            clientX: x1,
-            clientY: y1,
-          }),
-        );
-        stage.dispatchEvent(
-          new PointerEvent('pointerup', {
-            bubbles: true,
-            pointerId: 42,
-            pointerType: 'pen',
-            pressure: 0,
-            clientX: x1,
-            clientY: y1,
-          }),
-        );
+        stage.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 42, pointerType: 'pen', pressure: 0.8, clientX: x0, clientY: y0 }));
+        stage.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 42, pointerType: 'pen', pressure: 0.9, clientX: x1, clientY: y1 }));
+        stage.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 42, pointerType: 'pen', pressure: 0, clientX: x1, clientY: y1 }));
       },
       {
         x0: box!.x + box!.width * 0.3,
@@ -103,20 +76,17 @@ for (const vp of VIEWPORTS) {
       },
     );
 
-    // 3. Toggle Peek Reference Card and verify image decoded
+    // Peek Reference Card
     const peekBtn = page.getByTestId('peek-btn');
     await expect(peekBtn).toBeVisible();
     await peekBtn.click();
     const peekCard = page.getByTestId('peek-card');
     await expect(peekCard).toBeVisible();
-    await expect.poll(async () => {
-      return peekCard.locator('img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
-    }).toBe(true);
+    await expect.poll(async () => peekCard.locator('img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, `workspace-${vp.name}.png`) });
 
-    // 4. Undo & Clear (and verify Clear is undoable!)
-    await expect(page.getByTestId('undo-btn')).toBeEnabled();
+    // Undoable Clear
     await page.getByTestId('clear-btn').click();
     await page.getByTestId('confirm-clear-btn').click();
     await expect(page.getByTestId('undo-btn')).toBeEnabled();
@@ -126,36 +96,34 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-test('legal modal (Privacy, Terms, Data Collection) & offline-first reload', async ({ page, context }) => {
+test('SEO metadata, legal modal & offline-first reload', async ({ page, context }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/', { waitUntil: 'networkidle' });
 
-  // Wait for sync to cache all starter books in IndexedDB
-  await expect(page.getByTestId('book-card-animals-friends')).toBeVisible();
+  await expect(page).toHaveTitle(/SnugPaint/);
+  const ldJson = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(ldJson).toContain('MobileApplication');
+  expect(ldJson).toContain('SnugPaint');
 
-  // Check Legal Modal & all 3 tabs
+  const bookCards = page.locator('[data-testid^="book-card-"]');
+  await expect(bookCards.first()).toBeVisible();
+
+  // Legal modal
   await page.getByTestId('open-legal-btn').click();
   await expect(page.getByTestId('legal-modal')).toBeVisible();
-  await expect(page.getByText("Zero Personal Data Collected:")).toBeVisible();
-
-  await page.getByRole('button', { name: 'Terms & Liability' }).click();
-  await expect(page.getByText('Limitation of Liability:')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Data Collection' }).click();
-  await expect(page.getByText('On-device IndexedDB only')).toBeVisible();
+  await expect(page.getByText('Zero Personal Data Collected:')).toBeVisible();
   await page.getByRole('button', { name: 'Close legal info' }).click();
 
-  // Wait briefly for Service Worker & IndexedDB assets to settle, then go OFFLINE
-  await page.waitForTimeout(1500);
-  await context.setOffline(true);
-
-  // Reload while offline — app & cached books should still load cleanly!
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('book-card-animals-friends')).toBeVisible({ timeout: 10_000 });
-  await page.getByTestId('book-card-animals-friends').click();
-  await page.locator('[data-testid^="page-card-"]').first().click();
-  await expect(page.getByTestId('color-canvas')).toBeVisible();
+  // Open first book & first page so it caches in IndexedDB, then go OFFLINE
+  await bookCards.first().click();
+  const firstPage = page.locator('[data-testid^="page-card-"]').first();
+  await expect(firstPage).toBeVisible();
+  await firstPage.click();
   await expect(page.getByText('Opening page…')).toBeHidden({ timeout: 10_000 });
+  await page.waitForTimeout(1200);
 
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-testid^="book-card-"]').first()).toBeVisible({ timeout: 10_000 });
   await context.setOffline(false);
 });

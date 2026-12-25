@@ -1,27 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Book, PageItem, SyncState } from './types';
 import { getLocalCatalog, getSavedDrawingIds, requestPersistentStorage } from './storage/db';
-import { syncCatalog } from './storage/sync';
+import { ensurePageCached, syncBookPages, syncBooks } from './storage/sync';
 import { HomeView } from './components/HomeView';
 import { ColouringWorkspace } from './components/ColouringWorkspace';
 import { LegalModal } from './components/LegalModal';
-import { AdminPage } from './components/AdminPage';
 
 export function App() {
   const [books, setBooks] = useState<Book[]>([]);
-  const [pages, setPages] = useState<PageItem[]>([]);
+  const [activeBook, setActiveBook] = useState<Book | null>(null);
+  const [bookPages, setBookPages] = useState<PageItem[]>([]);
+  const [loadingPages, setLoadingPages] = useState(false);
   const [savedDrawingIds, setSavedDrawingIds] = useState<Set<string>>(new Set());
   const [activePage, setActivePage] = useState<PageItem | null>(null);
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const [newCount, setNewCount] = useState(0);
   const [showLegal, setShowLegal] = useState(false);
-  const [showAdmin, setShowAdmin] = useState(() => window.location.pathname.startsWith('/admin'));
 
-  const runSync = useCallback(async () => {
+  const runBookSync = useCallback(async () => {
     setSyncState('syncing');
-    const result = await syncCatalog();
+    const result = await syncBooks();
     setBooks(result.books);
-    setPages(result.pages);
     if (!result.online) {
       setSyncState('offline');
     } else if (result.addedCount > 0) {
@@ -33,25 +32,22 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    // 1. Immediately hydrate from local IndexedDB (zero-wait offline-first boot!)
+    // 1. Hydrate books immediately from IndexedDB (zero-wait offline boot)
     Promise.all([getLocalCatalog(), getSavedDrawingIds()]).then(([local, saved]) => {
       setSavedDrawingIds(saved);
       if (local.books.length > 0) setBooks(local.books);
-      if (local.pages.length > 0) {
-        setPages(local.pages.filter((p) => !p.withdrawn || saved.has(p.id)));
-      }
     });
 
-    // 2. Request persistent storage to help protect kids' drawings from browser eviction
+    // 2. Request persistent storage to help protect drawings from Safari/browser eviction
     void requestPersistentStorage();
 
-    // 3. Run initial sync
-    void runSync();
+    // 3. Sync lightweight 50-book index
+    void runBookSync();
 
-    // 4. Sync when connectivity returns or app returns to foreground (iOS/Safari-safe!)
-    const onOnline = () => void runSync();
+    // 4. Re-sync on reconnect or return to foreground
+    const onOnline = () => void runBookSync();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void runSync();
+      if (document.visibilityState === 'visible') void runBookSync();
     };
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
@@ -59,7 +55,27 @@ export function App() {
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [runSync]);
+  }, [runBookSync]);
+
+  const handleSelectBook = useCallback(async (book: Book | null) => {
+    setActiveBook(book);
+    if (!book) {
+      setBookPages([]);
+      return;
+    }
+    setLoadingPages(true);
+    try {
+      const pages = await syncBookPages(book.id);
+      setBookPages(pages);
+    } finally {
+      setLoadingPages(false);
+    }
+  }, []);
+
+  const handleSelectPage = useCallback((page: PageItem) => {
+    void ensurePageCached(page);
+    setActivePage(page);
+  }, []);
 
   const handleProgressSaved = useCallback((pageId: string) => {
     setSavedDrawingIds((prev) => {
@@ -69,18 +85,6 @@ export function App() {
       return next;
     });
   }, []);
-
-  if (showAdmin) {
-    return (
-      <AdminPage
-        onBack={() => {
-          setShowAdmin(false);
-          window.history.replaceState(null, '', '/');
-        }}
-        onCatalogChanged={() => void runSync()}
-      />
-    );
-  }
 
   if (activePage) {
     return (
@@ -96,17 +100,16 @@ export function App() {
     <>
       <HomeView
         books={books}
-        pages={pages}
+        activeBook={activeBook}
+        bookPages={bookPages}
+        loadingPages={loadingPages}
         savedDrawingIds={savedDrawingIds}
         syncState={syncState}
         newCount={newCount}
-        onSelectPage={setActivePage}
-        onManualSync={() => void runSync()}
+        onSelectBook={(b) => void handleSelectBook(b)}
+        onSelectPage={handleSelectPage}
+        onManualSync={() => void runBookSync()}
         onOpenLegal={() => setShowLegal(true)}
-        onOpenAdmin={() => {
-          setShowAdmin(true);
-          window.history.replaceState(null, '', '/admin');
-        }}
       />
       {showLegal && <LegalModal onClose={() => setShowLegal(false)} />}
     </>

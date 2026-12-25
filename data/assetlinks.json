@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.faleiro.snugpaint",
+      "sha256_cert_fingerprints": [
+        "9E:67:56:54:5D:10:B3:E9:4D:38:ED:F5:47:36:5D:FC:A8:31:2F:41:C6:75:7A:39:D5:AE:25:55:CB:D2:A2:2F"
+      ]
+    }
+  }
+]

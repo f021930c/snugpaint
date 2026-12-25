@@ -1,18 +1,17 @@
 import io
 import os
 import tempfile
-from pathlib import Path
 
 # Use an isolated temporary data directory for tests so production data/ is never polluted
-_tmp_dir = tempfile.mkdtemp(prefix="colouring-test-")
+_tmp_dir = tempfile.mkdtemp(prefix="snugpaint-test-")
 os.environ["COLOURING_DATA_DIR"] = _tmp_dir
 
-import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
+from app.catalog import add_page, upsert_book
 from app.main import app
-from app.processor import normalize_line_art
+from app.processor import normalize_line_art, process_line_art_bytes
 
 
 def _sample_png(line_rgb=(120, 120, 120)) -> bytes:
@@ -27,63 +26,38 @@ def _sample_png(line_rgb=(120, 120, 120)) -> bytes:
 def test_normalize_line_art_handles_light_grey():
     img = Image.open(io.BytesIO(_sample_png((140, 140, 140))))
     line_rgba, thumb = normalize_line_art(img)
-    # Center should be transparent (white background removed)
     assert line_rgba.getpixel((150, 150))[3] == 0
-    # Outline should be opaque dark
     assert line_rgba.getpixel((50, 150))[3] == 255
     assert thumb.size[0] <= 360
 
 
-def test_health_and_catalog_etag():
+def test_health_books_pages_and_no_public_admin():
+    upsert_book("cats", "Cats & Kittens", color="#FF7A59", emoji="🐱")
+    assets = process_line_art_bytes(_sample_png())
+    add_page("cats", "Happy Cat", assets)
+
     client = TestClient(app)
     r = client.get("/api/health")
     assert r.status_code == 200
-    assert r.json()["status"] == "ok"
+    assert r.json()["app"] == "SnugPaint"
 
-    c1 = client.get("/api/catalog")
-    assert c1.status_code == 200
-    etag = c1.headers["etag"]
-    assert "books" in c1.json()
-    assert "Content-Security-Policy" in c1.headers
+    # Public admin endpoints must be removed (404 or SPA fallback, never 200 JSON auth)
+    r_admin = client.post("/api/admin/login", json={"password": "x"})
+    assert r_admin.status_code in (404, 405)
 
-    c2 = client.get("/api/catalog", headers={"If-None-Match": etag})
-    assert c2.status_code == 304
+    # Books endpoint with ETag
+    b1 = client.get("/api/books")
+    assert b1.status_code == 200
+    assert b1.json()["books"][0]["pageCount"] == 1
+    assert "Content-Security-Policy" in b1.headers
+    b2 = client.get("/api/books", headers={"If-None-Match": b1.headers["etag"]})
+    assert b2.status_code == 304
 
+    # Per-book pages endpoint
+    p1 = client.get("/api/books/cats/pages")
+    assert p1.status_code == 200
+    assert len(p1.json()["pages"]) == 1
 
-def test_admin_auth_upload_and_withdraw():
-    client = TestClient(app)
-    # Unauthorized upload rejected
-    r_unauth = client.post(
-        "/api/admin/upload",
-        files={"file": ("test.png", _sample_png(), "image/png")},
-        data={"book_title": "Test Book"},
-    )
-    assert r_unauth.status_code == 401
-
-    # Login
-    pw = os.environ.get("ADMIN_PASSWORD", "colouring-admin")
-    r_login = client.post("/api/admin/login", json={"password": pw})
-    assert r_login.status_code == 200
-    assert r_login.json()["authenticated"] is True
-
-    # Upload
-    r_up = client.post(
-        "/api/admin/upload",
-        files={"file": ("star.png", _sample_png(), "image/png")},
-        data={"book_title": "Test Book", "page_title": "Test Star"},
-    )
-    assert r_up.status_code == 200
-    data = r_up.json()
-    assert data["added"] == 1
-    page_id = data["pages"][0]["id"]
-    asset_url = data["pages"][0]["lineArtUrl"]
-
-    # Asset served with immutable cache header
-    r_asset = client.get(asset_url)
-    assert r_asset.status_code == 200
-    assert "immutable" in r_asset.headers.get("cache-control", "")
-
-    # Withdraw
-    r_del = client.delete(f"/api/admin/pages/{page_id}")
-    assert r_del.status_code == 200
-    assert r_del.json()["withdrawn"] == page_id
+    # Assetlinks endpoint ready for Android TWA
+    al = client.get("/.well-known/assetlinks.json")
+    assert al.status_code == 200

@@ -6,11 +6,11 @@
     <title>SnugPaint — Free Ad-Free Kids Colouring App (Ages 3–7)</title>
     <meta
       name="description"
-      content="SnugPaint is a 100% free, ad-free, offline-first colouring app for children aged 3 to 7. Colour with finger touch or active stylus using paint bucket fill, crayons, markers, brushes, and rainbow tools."
+      content="SnugPaint is a 100% free, ad-free, offline-first colouring app for children aged 3 to 7 with 50+ categories and 2,600+ drawings. Available on web and Android with finger touch and active stylus support."
     />
     <meta
       name="keywords"
-      content="SnugPaint, kids colouring app, free colouring app for kids, ad-free colouring book, toddler colouring game ages 3 to 7, offline colouring PWA, stylus colouring app"
+      content="SnugPaint, kids colouring app, free colouring app for kids, Android colouring app for toddlers, ad-free colouring book, 2600 colouring pages, ages 3 to 7, offline colouring PWA, stylus colouring app"
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://colouring.faleiro.uk/" />
@@ -40,28 +40,33 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon.svg" />
 
-    <!-- Structured Data (JSON-LD) for Google Search -->
+    <!-- Structured Data (JSON-LD) for Google Search (Web + Android App) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "SnugPaint",
-        "alternateName": "SnugPaint Kids Colouring",
-        "url": "https://colouring.faleiro.uk/",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "All",
-        "isAccessibleForFree": true,
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "GBP"
-        },
-        "audience": {
-          "@type": "PeopleAudience",
-          "suggestedMinAge": 3,
-          "suggestedMaxAge": 7
-        },
-        "description": "100% free, ad-free, offline-first kids colouring app for ages 3 to 7 with finger touch and active stylus support."
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "SnugPaint",
+            "alternateName": "SnugPaint Kids Colouring",
+            "url": "https://colouring.faleiro.uk/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "All",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+            "audience": { "@type": "PeopleAudience", "suggestedMinAge": 3, "suggestedMaxAge": 7 },
+            "description": "100% free, ad-free, offline-first kids colouring app with 50+ categories and 2,600+ drawings for ages 3 to 7."
+          },
+          {
+            "@type": "MobileApplication",
+            "name": "SnugPaint",
+            "operatingSystem": "Android",
+            "applicationCategory": "EducationalApplication",
+            "downloadUrl": "https://colouring.faleiro.uk/download/snugpaint.apk",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" }
+          }
+        ]
       }
     </script>
   </head>

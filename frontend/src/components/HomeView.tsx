@@ -1,21 +1,35 @@
-import { useState } from 'react';
-import { ArrowLeft, CheckCircle2, CloudOff, Lock, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CloudDownload,
+  CloudOff,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import type { Book, PageItem, SyncState } from '../types';
 import { useOfflineImage } from '../hooks/useOfflineImage';
+import { downloadBookOffline } from '../storage/sync';
 
 interface HomeViewProps {
   books: Book[];
-  pages: PageItem[];
+  activeBook: Book | null;
+  bookPages: PageItem[];
+  loadingPages: boolean;
   savedDrawingIds: Set<string>;
   syncState: SyncState;
   newCount: number;
+  onSelectBook: (book: Book | null) => void;
   onSelectPage: (page: PageItem) => void;
   onManualSync: () => void;
   onOpenLegal: () => void;
-  onOpenAdmin: () => void;
 }
 
-function BookCard({ book, pageCount, onClick }: { book: Book; pageCount: number; onClick: () => void }) {
+function BookCard({ book, onClick }: { book: Book; onClick: () => void }) {
   const coverSrc = useOfflineImage(book.coverUrl);
   return (
     <button
@@ -33,16 +47,18 @@ function BookCard({ book, pageCount, onClick }: { book: Book; pageCount: number;
         ) : (
           <span className="text-7xl">{book.emoji || '🎨'}</span>
         )}
-        <span
-          className="absolute top-3 right-3 rounded-full px-3 py-1 text-sm font-extrabold text-white shadow"
-          style={{ backgroundColor: book.color }}
-        >
-          {pageCount}
-        </span>
+        {typeof book.pageCount === 'number' && book.pageCount > 0 && (
+          <span
+            className="absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-xs sm:text-sm font-extrabold text-white shadow"
+            style={{ backgroundColor: book.color }}
+          >
+            {book.pageCount}
+          </span>
+        )}
       </div>
-      <div className="flex items-center gap-2 px-4 py-3.5" style={{ backgroundColor: book.color }}>
-        <span className="text-2xl leading-none">{book.emoji || '🎨'}</span>
-        <span className="text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">
+      <div className="flex items-center gap-2 px-3.5 py-3" style={{ backgroundColor: book.color }}>
+        <span className="text-xl sm:text-2xl leading-none">{book.emoji || '🎨'}</span>
+        <span className="text-base sm:text-lg font-extrabold text-white tracking-tight truncate">
           {book.title}
         </span>
       </div>
@@ -73,7 +89,7 @@ function PageCard({
         {thumbSrc ? (
           <img src={thumbSrc} alt={page.title} className="h-full w-full object-contain" loading="lazy" />
         ) : (
-          <div className="h-16 w-16 rounded-full bg-orange-100 animate-pulse" />
+          <div className="h-14 w-14 rounded-full bg-orange-100 animate-pulse" />
         )}
         {hasProgress && (
           <span
@@ -85,7 +101,7 @@ function PageCard({
         )}
       </div>
       <div
-        className="w-full px-3 py-2.5 text-center font-extrabold text-white text-base sm:text-lg truncate"
+        className="w-full px-3 py-2 text-center font-extrabold text-white text-sm sm:text-base truncate"
         style={{ backgroundColor: accentColor }}
       >
         {page.title}
@@ -96,28 +112,42 @@ function PageCard({
 
 export function HomeView({
   books,
-  pages,
+  activeBook,
+  bookPages,
+  loadingPages,
   savedDrawingIds,
   syncState,
   newCount,
+  onSelectBook,
   onSelectPage,
   onManualSync,
   onOpenLegal,
-  onOpenAdmin,
 }: HomeViewProps) {
-  const [activeBookId, setActiveBookId] = useState<string | null>(null);
-  const activeBook = books.find((b) => b.id === activeBookId) || null;
-  const visiblePages = activeBook ? pages.filter((p) => p.bookId === activeBook.id) : [];
+  const [query, setQuery] = useState('');
+  const [dlProgress, setDlProgress] = useState<{ done: number; total: number } | null>(null);
+
+  const filteredBooks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return books;
+    return books.filter((b) => b.title.toLowerCase().includes(q) || b.id.includes(q));
+  }, [books, query]);
+
+  const handleDownloadBook = async () => {
+    if (!bookPages.length || dlProgress) return;
+    setDlProgress({ done: 0, total: bookPages.length });
+    await downloadBookOffline(bookPages, (done, total) => setDlProgress({ done, total }));
+    setTimeout(() => setDlProgress(null), 1200);
+  };
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#FFF8F0] safe-top safe-bottom">
-      {/* Compact kid-friendly header */}
+      {/* Compact Kid-Friendly Header */}
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-[#FFF8F0]/95 backdrop-blur px-4 py-3 border-b border-orange-200/70">
         <div className="flex items-center gap-3 min-w-0">
           {activeBook ? (
             <button
               type="button"
-              onClick={() => setActiveBookId(null)}
+              onClick={() => onSelectBook(null)}
               aria-label="Back to books"
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow active:scale-95"
             >
@@ -128,32 +158,56 @@ export function HomeView({
               🎨
             </div>
           )}
-          <h1 className="text-xl sm:text-2xl font-black text-slate-800 truncate">
-            {activeBook ? activeBook.title : 'SnugPaint'}
-          </h1>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-800 truncate">
+              {activeBook ? activeBook.title : 'SnugPaint'}
+            </h1>
+            {!activeBook && books.length > 0 && (
+              <p className="text-xs font-bold text-slate-500 hidden sm:block">
+                {books.length} Free Colouring Books · Ages 3–7
+              </p>
+            )}
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onManualSync}
-          aria-label="Sync colouring books"
-          className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95"
-        >
-          {syncState === 'syncing' && <RefreshCw className="h-4 w-4 animate-spin text-orange-500" />}
-          {syncState === 'offline' && <CloudOff className="h-4 w-4 text-amber-600" />}
-          {(syncState === 'synced' || syncState === 'idle' || syncState === 'updated') && (
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="flex items-center gap-2">
+          {activeBook && bookPages.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDownloadBook}
+              disabled={Boolean(dlProgress)}
+              aria-label="Save entire book offline"
+              className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-2 text-xs sm:text-sm font-extrabold text-white shadow-sm active:scale-95 disabled:opacity-75"
+            >
+              <CloudDownload className="h-4 w-4" />
+              <span>
+                {dlProgress ? `${dlProgress.done}/${dlProgress.total}` : 'Save Offline'}
+              </span>
+            </button>
           )}
-          <span className="hidden sm:inline">
-            {syncState === 'syncing'
-              ? 'Checking…'
-              : syncState === 'offline'
-                ? 'Offline Ready'
-                : newCount > 0
-                  ? `+${newCount} New!`
-                  : 'Ready Offline'}
-          </span>
-        </button>
+
+          <button
+            type="button"
+            onClick={onManualSync}
+            aria-label="Sync colouring books"
+            className="flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95"
+          >
+            {syncState === 'syncing' && <RefreshCw className="h-4 w-4 animate-spin text-orange-500" />}
+            {syncState === 'offline' && <CloudOff className="h-4 w-4 text-amber-600" />}
+            {(syncState === 'synced' || syncState === 'idle' || syncState === 'updated') && (
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            )}
+            <span className="hidden sm:inline">
+              {syncState === 'syncing'
+                ? 'Checking…'
+                : syncState === 'offline'
+                  ? 'Offline Ready'
+                  : newCount > 0
+                    ? `+${newCount} New!`
+                    : 'Ready Offline'}
+            </span>
+          </button>
+        </div>
       </header>
 
       {/* Main Book Shelf or Book Pages */}
@@ -165,24 +219,45 @@ export function HomeView({
               <p className="text-xl font-extrabold text-slate-700">Loading your colouring books…</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {books.map((book) => {
-                const count = pages.filter((p) => p.bookId === book.id).length;
-                if (count === 0) return null;
-                return (
-                  <BookCard
-                    key={book.id}
-                    book={book}
-                    pageCount={count}
-                    onClick={() => setActiveBookId(book.id)}
-                  />
-                );
-              })}
-            </div>
+            <>
+              {/* Quick Category Search (helpful with 50+ books) */}
+              <div className="relative mb-5 max-w-md mx-auto">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Find a book (e.g. Cats, Dinosaurs, Castles…)"
+                  aria-label="Search colouring books"
+                  className="w-full rounded-2xl bg-white pl-11 pr-10 py-2.5 text-sm font-semibold text-slate-800 shadow-xs ring-1 ring-orange-200 focus:outline-none focus:ring-2 focus:ring-orange-400 select-text"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-5">
+                {filteredBooks.map((book) => (
+                  <BookCard key={book.id} book={book} onClick={() => onSelectBook(book)} />
+                ))}
+              </div>
+            </>
           )
+        ) : loadingPages && bookPages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="text-5xl mb-3">{activeBook.emoji || '🎨'}</div>
+            <p className="text-lg font-extrabold text-slate-700">Opening {activeBook.title}…</p>
+          </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {visiblePages.map((page) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-5">
+            {bookPages.map((page) => (
               <PageCard
                 key={page.id}
                 page={page}
@@ -195,11 +270,18 @@ export function HomeView({
         )}
       </main>
 
-      {/* Subtle Parent & Legal Footer (never intrusive for kids) */}
+      {/* Subtle Parent & Legal Footer (Zero Admin UI, Zero Ads) */}
       <footer className="mt-auto border-t border-orange-200/70 bg-white/70 px-4 py-3 text-center text-xs text-slate-500">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center sm:justify-between gap-3">
-          <span>100% Ad-Free &amp; Private · Tip for Parents: Add to Home Screen for offline play</span>
+          <span>SnugPaint · 100% Free &amp; Ad-Free · Add to Home Screen for offline play</span>
           <div className="flex items-center gap-4">
+            <a
+              href="/download/snugpaint.apk"
+              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              Android App
+            </a>
             <button
               type="button"
               onClick={onOpenLegal}
@@ -208,15 +290,6 @@ export function HomeView({
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               Privacy, Terms &amp; Data Info
-            </button>
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              data-testid="open-admin-btn"
-              className="inline-flex items-center gap-1 font-semibold text-slate-500 hover:text-slate-800"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              Admin
             </button>
           </div>
         </div>

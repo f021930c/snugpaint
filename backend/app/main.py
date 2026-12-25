@@ -1,17 +1,12 @@
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
-from typing import Optional
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
 
-from .auth import check_password, clear_session_cookie, require_admin, set_session_cookie, verify_session_token, COOKIE_NAME
-from .catalog import add_page, catalog_etag, load_catalog, slugify, upsert_book, withdraw_page
-from .config import ALLOWED_EXTENSIONS, ASSETS_DIR, FRONTEND_DIST, MAX_UPLOAD_BYTES
-from .processor import extract_pdf_pages, process_colour_image, process_line_art_bytes
-from .watcher import scan_inbox_once, start_inbox_watcher
+from .catalog import catalog_etag, load_catalog
+from .config import ASSETS_DIR, DATA_DIR, FRONTEND_DIST
+from .watcher import start_inbox_watcher
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -55,16 +50,57 @@ async def add_security_headers(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "app": "SnugPaint"}
 
 
 @app.get("/.well-known/assetlinks.json")
 def assetlinks():
-    """Serves Android Digital Asset Links for Google Play Store TWA signature verification."""
-    links_path = ASSETS_DIR.parent / "assetlinks.json"
+    """Serves Android Digital Asset Links for Google Play Store / Android TWA signature verification."""
+    links_path = DATA_DIR / "assetlinks.json"
     if links_path.exists():
         return FileResponse(links_path, media_type="application/json", headers={"Cache-Control": "no-cache"})
     return JSONResponse(content=[], headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/books")
+def get_books(request: Request):
+    """Lightweight index of all colouring books (50+ categories) with page counts."""
+    cat = load_catalog()
+    counts = {}
+    for p in cat.get("pages", []):
+        if not p.get("withdrawn"):
+            bid = p["bookId"]
+            counts[bid] = counts.get(bid, 0) + 1
+    books = [{**b, "pageCount": counts.get(b["id"], 0)} for b in cat.get("books", [])]
+    payload = {
+        "schemaVersion": cat.get("schemaVersion", 1),
+        "catalogVersion": cat.get("catalogVersion", 1),
+        "updatedAt": cat.get("updatedAt"),
+        "books": books,
+    }
+    etag = catalog_etag(payload)
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
+    return JSONResponse(content=payload, headers={"ETag": etag, "Cache-Control": "no-cache"})
+
+
+@app.get("/api/books/{book_id}/pages")
+def get_book_pages(book_id: str, request: Request):
+    """Returns all active colouring pages for a specific book/category."""
+    cat = load_catalog()
+    book = next((b for b in cat.get("books", []) if b["id"] == book_id), None)
+    if not book:
+        raise HTTPException(status_code=404, detail="Book not found")
+    pages = [p for p in cat.get("pages", []) if p["bookId"] == book_id and not p.get("withdrawn")]
+    payload = {
+        "book": book,
+        "catalogVersion": cat.get("catalogVersion", 1),
+        "pages": pages,
+    }
+    etag = catalog_etag(payload)
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
+    return JSONResponse(content=payload, headers={"ETag": etag, "Cache-Control": "no-cache"})
 
 
 @app.get("/api/catalog")
@@ -89,88 +125,18 @@ def get_asset(filename: str):
     )
 
 
-class LoginRequest(BaseModel):
-    password: str
-
-
-@app.get("/api/admin/status")
-def admin_status(request: Request):
-    token = request.cookies.get(COOKIE_NAME, "")
-    return {"authenticated": verify_session_token(token)}
-
-
-@app.post("/api/admin/login")
-def admin_login(body: LoginRequest, request: Request, response: Response):
-    ip = request.client.host if request.client else "unknown"
-    if not check_password(ip, body.password):
-        raise HTTPException(status_code=401, detail="Invalid password")
-    set_session_cookie(response)
-    return {"authenticated": True}
-
-
-@app.post("/api/admin/logout")
-def admin_logout(response: Response):
-    clear_session_cookie(response)
-    return {"authenticated": False}
-
-
-@app.post("/api/admin/upload", dependencies=[Depends(require_admin)])
-async def admin_upload(
-    file: UploadFile = File(...),
-    book_title: str = Form("My Uploads"),
-    book_color: str = Form("#FF7A59"),
-    page_title: str = Form(""),
-    age_band: str = Form("3-7"),
-    first_page_is_cover: bool = Form(False),
-    reference: Optional[UploadFile] = File(None),
-    cover: Optional[UploadFile] = File(None),
-):
-    ext = Path(file.filename or "").suffix.lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(status_code=400, detail=f"Unsupported file type '{ext}'. Use PNG, JPG, WebP, or PDF.")
-
-    raw = await file.read()
-    if not raw or len(raw) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=400, detail="File is empty or exceeds 40 MB limit.")
-
-    book_id = slugify(book_title)
-    cover_url, cover_sha = None, None
-    if cover is not None:
-        cover_bytes = await cover.read()
-        if cover_bytes:
-            cover_url, cover_sha = process_colour_image(cover_bytes, kind="cover")
-
-    ref_bytes = await reference.read() if reference is not None else None
-
-    created_pages = []
-    if ext == ".pdf":
-        extracted = extract_pdf_pages(raw, first_page_is_cover=first_page_is_cover)
-        if not cover_url and extracted["cover"]:
-            cover_url, cover_sha = process_colour_image(extracted["cover"], kind="cover")
-        upsert_book(book_id, book_title, color=book_color, cover_url=cover_url, cover_sha256=cover_sha)
-        for item in extracted["pages"]:
-            assets = process_line_art_bytes(item["bytes"])
-            created_pages.append(add_page(book_id, item["title"], assets, age_band=age_band))
-    else:
-        upsert_book(book_id, book_title, color=book_color, cover_url=cover_url, cover_sha256=cover_sha)
-        title = page_title.strip() or Path(file.filename or "Drawing").stem.replace("-", " ").replace("_", " ").title()
-        assets = process_line_art_bytes(raw, reference_bytes=ref_bytes)
-        created_pages.append(add_page(book_id, title, assets, age_band=age_band))
-
-    return {"bookId": book_id, "added": len(created_pages), "pages": created_pages}
-
-
-@app.post("/api/admin/scan-inbox", dependencies=[Depends(require_admin)])
-def admin_scan_inbox():
-    count = scan_inbox_once()
-    return {"ingested": count}
-
-
-@app.delete("/api/admin/pages/{page_id}", dependencies=[Depends(require_admin)])
-def admin_delete_page(page_id: str):
-    if not withdraw_page(page_id):
-        raise HTTPException(status_code=404, detail="Page not found")
-    return {"withdrawn": page_id}
+@app.get("/download/snugpaint.apk")
+def download_apk():
+    """Serves the signed Android APK for SnugPaint when built."""
+    apk_path = DATA_DIR / "snugpaint.apk"
+    if not apk_path.exists():
+        raise HTTPException(status_code=404, detail="Android APK not published yet")
+    return FileResponse(
+        apk_path,
+        media_type="application/vnd.android.package-archive",
+        filename="SnugPaint.apk",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.get("/{full_path:path}")
@@ -178,7 +144,6 @@ def serve_spa(full_path: str):
     if not FRONTEND_DIST.exists():
         return JSONResponse({"status": "backend-ready", "message": "Frontend not built yet."})
 
-    # Prevent path traversal
     target = (FRONTEND_DIST / full_path).resolve()
     dist_root = FRONTEND_DIST.resolve()
     if full_path and target.is_file() and str(target).startswith(str(dist_root)):

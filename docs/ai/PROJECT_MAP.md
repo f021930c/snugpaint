@@ -19,17 +19,21 @@
 │   ├── assets/                         # Content-hashed immutable line-art PNGs, thumbnails, covers, references
 │   ├── inbox/                          # Watched folder: drop PNG/JPG/WebP/PDF here to auto-import
 │   └── processed/                      # Processed inbox files archived here
-├── backend/                            # Python 3.14 FastAPI server (port 8080)
+├── backend/                            # Python 3.14 FastAPI server (port 8080, zero public admin)
 │   ├── app/
-│   │   ├── main.py                     # FastAPI routes, CSP/security headers, SPA & immutable asset serving
-│   │   ├── config.py                   # Paths, ADMIN_PASSWORD, limits, allowed extensions
+│   │   ├── main.py                     # FastAPI routes (/api/books, /api/books/{id}/pages, /download/snugpaint.apk, /.well-known/assetlinks.json)
+│   │   ├── config.py                   # Paths, limits, allowed extensions
 │   │   ├── processor.py                # Adaptive line-art normalization (PNG/PDF) + SHA-256 hashing
 │   │   ├── catalog.py                  # Atomic catalog.json management & soft-withdraw
-│   │   ├── watcher.py                  # Background data/inbox/ watchdog importer
-│   │   └── auth.py                     # HMAC-signed admin session cookie + rate limiting
-│   ├── seed_starter_books.py           # Generates 4 original copyright-free starter books (12 pages)
+│   │   └── watcher.py                  # Background data/inbox/ watchdog importer
+│   ├── generate_library.py             # Generates 50 categories x 52 crisp drawings = 2,600 pages + covers + Peek previews
+│   ├── seed_starter_books.py           # Legacy 4-book starter seeder
 │   └── tests/
 │       └── test_api.py                 # Backend pytest suite (isolated temp data dir)
+├── android/                            # SnugPaint Android TWA / Play Store wrapper (uk.faleiro.snugpaint)
+│   ├── twa-manifest.json               # Locked name 'SnugPaint', packageId, and SHA-256 fingerprint
+│   └── build-apk.sh                    # Builds signed APK & Play Store AAB using persistent keystore
+├── secrets/                            # Gitignored local-only signing keystore (snugpaint-release.keystore, keystore.env)
 ├── frontend/                           # Lightweight React + TypeScript + Vite + Tailwind Offline PWA
 │   ├── index.html
 │   ├── vite.config.ts                  # Vite + Tailwind v4 + Workbox PWA (next-launch SW updates)
@@ -53,10 +57,9 @@
 │   │   ├── hooks/
 │   │   │   └── useOfflineImage.ts      # Offline-first IndexedDB blob URL hook
 │   │   └── components/
-│   │       ├── HomeView.tsx            # Colouring Book shelf, page gallery, sync badge, parent footer
+│   │       ├── HomeView.tsx            # 50-category Colouring Book shelf, search, Save Offline, Android App & Legal links
 │   │       ├── ColouringWorkspace.tsx  # Responsive portrait/landscape studio, stylus/palm rejection, Peek card
-│   │       ├── LegalModal.tsx          # Privacy/Kids Safety, Terms/Liability, Data Collection Disclosure
-│   │       └── AdminPage.tsx           # Password-protected /admin uploader & inbox scanner
+│   │       └── LegalModal.tsx          # Privacy/Kids Safety, Terms/Liability, Data Collection Disclosure
 │   └── e2e/
 │       └── app.spec.ts                 # Playwright cross-resolution, stylus, legal & offline tests
 └── docs/

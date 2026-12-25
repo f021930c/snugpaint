@@ -16,11 +16,20 @@ secrets/
 # Local inspiration PDFs (copyrighted personal reference only — never push publicly)
 inspiration/
 
-# Runtime / generated server data (starter books can be regenerated via seed_starter_books.py)
+# Runtime / generated server data (starter books can be regenerated via generate_library.py)
 data/assets/
 data/inbox/
 data/processed/
 data/catalog.json
+data/snugpaint.apk
+
+# Android build artifacts (keep android/twa-manifest.json and android/build-apk.sh in git)
+android/.gradle/
+android/build/
+android/app/build/
+android/*.apk
+android/*.aab
+android/*.idsig
 
 # Python
 backend/.venv/

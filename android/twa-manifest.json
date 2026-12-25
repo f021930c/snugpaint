@@ -1,0 +1,45 @@
+{
+  "packageId": "uk.faleiro.snugpaint",
+  "host": "colouring.faleiro.uk",
+  "name": "SnugPaint",
+  "launcherName": "SnugPaint",
+  "display": "standalone",
+  "themeColor": "#FFF8F0",
+  "themeColorDark": "#1E293B",
+  "navigationColor": "#FFF8F0",
+  "navigationColorDark": "#1E293B",
+  "navigationDividerColor": "#FED7AA",
+  "navigationDividerColorDark": "#334155",
+  "backgroundColor": "#FFF8F0",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://colouring.faleiro.uk/icon-512.png",
+  "maskableIconUrl": "https://colouring.faleiro.uk/icon-512.png",
+  "splashScreenFadeOutDuration": 250,
+  "signingKey": {
+    "path": "/root/secrets/snugpaint-release.keystore",
+    "alias": "snugpaint"
+  },
+  "appVersionName": "0.0.4",
+  "appVersionCode": 4,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://colouring.faleiro.uk/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://colouring.faleiro.uk/",
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "name": "snugpaint-release",
+      "value": "9E:67:56:54:5D:10:B3:E9:4D:38:ED:F5:47:36:5D:FC:A8:31:2F:41:C6:75:7A:39:D5:AE:25:55:CB:D2:A2:2F"
+    }
+  ]
+}

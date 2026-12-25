@@ -6,6 +6,7 @@ export interface Book {
   coverUrl?: string | null;
   coverSha256?: string | null;
   order: number;
+  pageCount?: number;
 }
 
 export interface PageItem {
@@ -26,14 +27,6 @@ export interface PageItem {
   width: number;
   height: number;
   updatedAt: string;
-}
-
-export interface Catalog {
-  schemaVersion: number;
-  catalogVersion: number;
-  updatedAt: string;
-  books: Book[];
-  pages: PageItem[];
 }
 
 export type ToolId = 'bucket' | 'crayon' | 'marker' | 'brush' | 'rainbow' | 'eraser';
