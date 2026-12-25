@@ -166,7 +166,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.21');
+  expect((await verRes.json()).version).toBe('0.0.22');
 
   for (const legalPath of ['/privacy', '/terms', '/cookies']) {
     const lr = await request.get(legalPath);
@@ -195,4 +195,15 @@ test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline relo
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('color-canvas')).toBeVisible({ timeout: 10_000 });
   await context.setOffline(false);
+
+  // Verify standalone legal pages work directly in browser even AFTER Service Worker is active!
+  for (const [legalPath, heading] of [
+    ['/privacy', 'Privacy Policy'],
+    ['/terms', 'Terms & Conditions'],
+    ['/cookies', 'Cookie Policy'],
+  ] as const) {
+    await page.goto(legalPath, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h1')).toContainText(heading);
+    await expect(page.locator('body')).toContainText('f021930c@gmail.com');
+  }
 });

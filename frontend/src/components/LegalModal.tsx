@@ -175,7 +175,10 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
                   with: (1) the specific page URL or illustration title, (2) a description of your claim or objection, and (3) your contact details and good-faith statement of authority. Valid requests are reviewed and removed promptly (typically within 48–72 hours).
                 </li>
                 <li>
-                  <strong>Governing Law, Severability &amp; Updates:</strong> These Terms are governed by the laws of England and Wales, without prejudice to mandatory consumer or child-protection rights in your country of residence. If any provision is held unenforceable, the remaining provisions stay in full effect. Continued use after updates constitutes parental acceptance.
+                  <strong>Governing Law, Severability &amp; Updates:</strong> These Terms are governed by the laws of England and Wales, without prejudice to mandatory consumer or child-protection rights in your country of residence. If any provision is held unenforceable, the remaining provisions stay in full effect. Continued use after updates constitutes parental acceptance. Standalone URL:{' '}
+                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">
+                    colouring.faleiro.uk/terms
+                  </a>
                 </li>
               </ul>
             </>
@@ -232,7 +235,10 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
                 <a href="mailto:f021930c@gmail.com" className="font-bold text-orange-600 underline">
                   f021930c@gmail.com
                 </a>
-                .
+                . Standalone URL:{' '}
+                <a href="/cookies" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">
+                  colouring.faleiro.uk/cookies
+                </a>
               </p>
             </>
           )}
