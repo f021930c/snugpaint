@@ -6,6 +6,7 @@
 /root/
 ├── .gitignore                          # Excludes home dotfiles, secrets/keystores, inspiration PDFs, build caches
 ├── VERSION                             # Minimal semantic version (0.0.1 -> 0.0.2 -> ...)
+├── release.sh                          # One-command tested patch release + git tag + GitHub push
 ├── AGENTS.md                           # Always-on AI instructions, project summary, and auto-update rules
 ├── start-server.sh                     # Launches FastAPI + Uvicorn production server on 0.0.0.0:8080
 ├── inspiration/                        # User-provided reference PDFs (local only, never served publicly)
@@ -33,7 +34,10 @@
 │   ├── index.html
 │   ├── vite.config.ts                  # Vite + Tailwind v4 + Workbox PWA (next-launch SW updates)
 │   ├── playwright.config.ts            # Cross-resolution Playwright test config
-│   ├── public/icon.svg
+│   ├── public/
+│   │   ├── icon.svg
+│   │   ├── robots.txt                  # SEO crawl rules (blocks /admin)
+│   │   └── sitemap.xml                 # Search engine sitemap for colouring.faleiro.uk
 │   ├── src/
 │   │   ├── main.tsx                    # Entry point + SW registration
 │   │   ├── App.tsx                     # Root state, offline-first boot, sync triggers, routing

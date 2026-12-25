@@ -28,7 +28,7 @@ async def lifespan(_app: FastAPI):
         _observer.join(timeout=3)
 
 
-app = FastAPI(title="Kids Colouring App", docs_url=None, redoc_url=None, lifespan=lifespan)
+app = FastAPI(title="TintaBop — Kids Colouring App", docs_url=None, redoc_url=None, lifespan=lifespan)
 
 
 @app.middleware("http")

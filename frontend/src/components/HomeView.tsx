@@ -129,7 +129,7 @@ export function HomeView({
             </div>
           )}
           <h1 className="text-xl sm:text-2xl font-black text-slate-800 truncate">
-            {activeBook ? activeBook.title : 'Colouring Books'}
+            {activeBook ? activeBook.title : 'TintaBop'}
           </h1>
         </div>
 

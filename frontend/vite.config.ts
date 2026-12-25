@@ -10,11 +10,13 @@ export default defineConfig({
     VitePWA({
       // Next-launch activation: never reloads mid-drawing!
       registerType: 'prompt',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'robots.txt', 'sitemap.xml'],
       manifest: {
-        name: 'Kids Colouring Studio',
-        short_name: 'Colouring',
-        description: 'Ad-free, offline-first colouring app for children aged 3–7.',
+        id: '/',
+        name: 'TintaBop — Kids Colouring',
+        short_name: 'TintaBop',
+        description: 'TintaBop is a 100% free, ad-free, offline-first colouring app for children aged 3–7.',
+        categories: ['kids', 'education', 'entertainment'],
         theme_color: '#FFF8F0',
         background_color: '#FFF8F0',
         display: 'standalone',

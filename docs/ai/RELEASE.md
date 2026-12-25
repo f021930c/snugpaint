@@ -1,10 +1,12 @@
 # Release, Versioning & Google Play Store Signing Guide
 
-**Current Version:** `0.0.1`  
+**App Name:** TintaBop (`uk.faleiro.tintabop`)  
+**Current Version:** `0.0.2`  
 **Last Updated:** 2026-12-25
 
 ## 1. Minimal Semantic Versioning (GitHub)
 - Start at `0.0.1` (`VERSION` file, `frontend/package.json`, and GitHub tag `v0.0.1`).
+- **One-Command Easy Update:** Run `./release.sh "Short update note"` to automatically bump the patch version (`0.0.2` → `0.0.3`), run all frontend & backend tests + production build, create an annotated git tag, and push `main` + tags to GitHub.
 - **Increment as little as possible:** bump only the patch digit (`0.0.1` → `0.0.2` → `0.0.3`) for fixes and small updates.
 - Never jump minor (`0.1.0`) or major (`1.0.0`) versions unless the user explicitly approves a milestone release.
 - Always create an **annotated git tag** (`git tag -a v0.0.X -m "Release v0.0.X"`) so every release has a clean signature/audit trail on GitHub.

@@ -3,13 +3,67 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>TintaBop — Free Ad-Free Kids Colouring App (Ages 3–7)</title>
+    <meta
+      name="description"
+      content="TintaBop is a 100% free, ad-free, offline-first colouring app for children aged 3 to 7. Colour with finger touch or active stylus using paint bucket fill, crayons, markers, brushes, and rainbow tools."
+    />
+    <meta
+      name="keywords"
+      content="TintaBop, kids colouring app, free colouring app for kids, ad-free colouring book, toddler colouring game ages 3 to 7, offline colouring PWA, stylus colouring app"
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://colouring.faleiro.uk/" />
+
+    <!-- Open Graph / Social SEO -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TintaBop" />
+    <meta property="og:title" content="TintaBop — Free Ad-Free Kids Colouring App (Ages 3–7)" />
+    <meta
+      property="og:description"
+      content="Safe, private, offline-first colouring books for kids aged 3–7. Zero ads, zero accounts, works with finger touch and active stylus."
+    />
+    <meta property="og:url" content="https://colouring.faleiro.uk/" />
+    <meta property="og:image" content="https://colouring.faleiro.uk/icon.svg" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="TintaBop — Free Ad-Free Kids Colouring App" />
+    <meta
+      name="twitter:description"
+      content="100% free, ad-free, offline-first colouring app for children aged 3–7."
+    />
+
+    <!-- PWA & Mobile -->
     <meta name="theme-color" content="#FFF8F0" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Colouring" />
+    <meta name="apple-mobile-web-app-title" content="TintaBop" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon.svg" />
-    <title>Kids Colouring Studio</title>
+
+    <!-- Structured Data (JSON-LD) for Google Search -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "TintaBop",
+        "alternateName": "TintaBop Kids Colouring",
+        "url": "https://colouring.faleiro.uk/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "GBP"
+        },
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedMinAge": 3,
+          "suggestedMaxAge": 7
+        },
+        "description": "100% free, ad-free, offline-first kids colouring app for ages 3 to 7 with finger touch and active stylus support."
+      }
+    </script>
   </head>
   <body class="bg-[#FFF8F0] text-slate-900 antialiased select-none overflow-x-hidden">
     <div id="root"></div>

@@ -1,9 +1,10 @@
-# AGENTS.md — Kids Colouring App (`colouring.faleiro.uk`)
+# AGENTS.md — TintaBop Kids Colouring App (`colouring.faleiro.uk`)
 
 > **Token-Saving Index:** Read this file first. Only read the specific `docs/ai/*.md` file(s) needed for your current task instead of scanning the entire codebase.
 
 ## Project Summary
-- **Goal:** Ad-free, cost-free, production-ready colouring app for children aged **3–7**.
+- **App Name:** **TintaBop** (unique, web-verified original name; Android package ID: `uk.faleiro.tintabop`).
+- **Goal:** Ad-free, cost-free, SEO-friendly, production-ready colouring app for children aged **3–7**.
 - **Hosting:** `https://colouring.faleiro.uk` mapped to `http://10.10.10.221:8080`.
 - **Core Requirements:**
   - **Offline-first:** Works without internet using cached/downloaded drawings; automatically fetches new drawings from `colouring.faleiro.uk` when online.
