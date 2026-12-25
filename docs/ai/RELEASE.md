@@ -1,7 +1,8 @@
 # Release, Versioning & Google Play Store Signing Guide
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
-**Current Version:** `0.0.6`  
+**GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
+**Current Version:** `0.0.6` (GitHub Release `v0.0.6` with signed `SnugPaint-0.0.6.apk` + `SnugPaint-0.0.6.aab`)  
 **Last Updated:** 2026-12-25
 
 ## Locked Identity (NEVER Change in Future Updates)

@@ -20,8 +20,8 @@
     "path": "/root/secrets/snugpaint-release.keystore",
     "alias": "snugpaint"
   },
-  "appVersionName": "0.0.4",
-  "appVersionCode": 4,
+  "appVersionName": "0.0.6",
+  "appVersionCode": 6,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://colouring.faleiro.uk/manifest.webmanifest",
