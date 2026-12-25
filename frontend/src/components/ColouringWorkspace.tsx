@@ -28,6 +28,7 @@ import {
 } from '../engine/sounds';
 import { RainbowColourPicker } from './RainbowColourPicker';
 import { CuteToolIcon } from './CuteToolIcons';
+import { SnugPaintLoader } from './SnugPaintLoader';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingProgress, saveDrawingProgress } from '../storage/db';
 
@@ -896,8 +897,8 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
               className="absolute inset-0 h-full w-full block pointer-events-none"
             />
             {!ready && (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/90 text-lg font-extrabold text-orange-500">
-                Opening page…
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/95">
+                <SnugPaintLoader srLabel="Opening page…" compact />
               </div>
             )}
           </div>

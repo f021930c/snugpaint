@@ -74,7 +74,21 @@
     </script>
   </head>
   <body class="bg-[#FFF8F0] text-slate-900 antialiased select-none overflow-x-hidden">
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 50%,#fff 55%,#fff8f0 100%);font-family:ui-rounded,system-ui,-apple-system,sans-serif;">
+        <svg style="width:144px;height:144px;animation:bootSpin 6s linear infinite;" viewBox="0 0 148 148" aria-hidden="true">
+          <path fill="#2563EB" d="M76 34 C96 34, 114 50, 108 68 C104 80, 92 82, 86 90 C80 98, 62 96, 56 80 C50 62, 58 34, 76 34 Z" />
+          <path fill="none" stroke="#2563EB" stroke-width="24" stroke-linecap="round" d="M 96 28 A 54 54 0 1 0 116 102" />
+          <path fill="none" stroke="#F97316" stroke-width="15" stroke-linecap="round" d="M 74 34 A 44 44 0 1 0 116 92" />
+          <path fill="none" stroke="#FACC15" stroke-width="14" stroke-linecap="round" d="M 74 47 A 33 33 0 1 0 107 88" />
+          <path fill="none" stroke="#22C55E" stroke-width="13" stroke-linecap="round" d="M 74 59 A 22 22 0 1 0 98 84" />
+        </svg>
+        <div style="font-size:28px;font-weight:900;letter-spacing:0.03em;">
+          <span style="color:#2563EB">L</span><span style="color:#F97316">o</span><span style="color:#EAB308">a</span><span style="color:#22C55E">d</span><span style="color:#38BDF8">i</span><span style="color:#2563EB">n</span><span style="color:#F97316">g</span><span style="color:#EAB308">.</span><span style="color:#22C55E">.</span><span style="color:#38BDF8">.</span>
+        </div>
+        <style>@keyframes bootSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}</style>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

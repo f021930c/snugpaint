@@ -70,6 +70,7 @@
 │   │       ├── HomeView.tsx            # 8-category shelf, wordmark logo, animated Refresh + centered alert, search & Legal links
 │   │       ├── ColouringWorkspace.tsx  # Responsive studio, stylus/palm rejection, tap-only Bucket, animated Trash/Print/Download/Back buttons
 │   │       ├── CuteToolIcons.tsx       # Original Lucide tool icons + hover/click animations (bucket spill, pencil/highlighter/brush curved strokes, eraser rub)
+│   │       ├── SnugPaintLoader.tsx     # Speed-optimized spinning swirl + rainbow wave Loading... + 60fps canvas sparkles
 │   │       ├── RainbowColourPicker.tsx # Touch/stylus-friendly 2D HSV rainbow custom colour picker modal
 │   │       ├── CookieConsentModal.tsx  # Animated parent-only Cookie & Offline Storage consent popup
 │   │       └── LegalModal.tsx          # Production Privacy/Kids Safety, Terms/Liability, Cookies & Data Disclosure

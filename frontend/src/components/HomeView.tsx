@@ -12,6 +12,7 @@ import type { Book, PageItem, SyncState } from '../types';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingPreview } from '../storage/db';
 import { playBackSound, playCuteClickSound } from '../engine/sounds';
+import { SnugPaintLoader } from './SnugPaintLoader';
 
 interface HomeViewProps {
   books: Book[];
@@ -367,10 +368,7 @@ export function HomeView({
       <main className="flex-1 mx-auto w-full max-w-6xl p-4 sm:p-6">
         {!activeBook ? (
           books.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="text-6xl mb-4">🎨</div>
-              <p className="text-xl font-extrabold text-slate-700">Loading your colouring books…</p>
-            </div>
+            <SnugPaintLoader srLabel="Loading your colouring books…" />
           ) : (
             <>
               {books.length > 6 && (
@@ -405,10 +403,7 @@ export function HomeView({
             </>
           )
         ) : loadingPages && bookPages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="text-5xl mb-3">{activeBook.emoji || '🎨'}</div>
-            <p className="text-lg font-extrabold text-slate-700">Opening {activeBook.title}…</p>
-          </div>
+          <SnugPaintLoader srLabel={`Opening ${activeBook.title}…`} compact />
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
             {bookPages.map((page) => (
