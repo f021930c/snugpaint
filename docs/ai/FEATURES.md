@@ -11,8 +11,8 @@
   - **Paintbrush:** Soft edges, responds to active stylus pressure, with a silky bristle whisper sound while painting.
   - **Magic / Rainbow Brush:** Fun cycling rainbow colour stroke with twinkling pentatonic fairy chimes while drawing.
   - **Eraser:** Multiple sizes; erases only the child's colouring—never the black line art—with a soft rubber rub sound.
-- **Brush Size Picker:** 4 big visual dots (Small, Medium, Large, Giant) in `src/engine/palette.ts`.
-- **Colour Palette + Rainbow Custom Colour Picker (`src/components/RainbowColourPicker.tsx`):** 15 high-contrast kid swatches PLUS a rainbow colour wheel swatch that opens an accurate touch/stylus-friendly 2D saturation/brightness square + full-spectrum rainbow hue slider + live hex preview.
+- **Floating Brush Size Picker:** 4 big visual thickness dots (Small, Medium, Large, Giant) pop up cleanly **above** the tool bar when any brush/drawing tool is selected and automatically hide immediately on selection, on canvas touch, or after 5 seconds (`brush-size-popover`).
+- **2-Row Zero-Scroll Colour Palette + Rainbow Custom Colour Picker (`src/components/RainbowColourPicker.tsx`):** All 16 swatches (Rainbow Picker + 15 kid colours) display in **2 neat rows of 8** on mobile portrait (zero horizontal or vertical scrolling!) and 2 vertical columns on landscape/desktop.
 
 ## 2. Kid-Safe Canvas Controls & Tactile Audio/Animations (`ColouringWorkspace.tsx`, `src/engine/sounds.ts`, `src/index.css`)
 - **Undo & Redo:** Big curved arrows (25-step history).

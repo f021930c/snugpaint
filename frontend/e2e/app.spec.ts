@@ -123,6 +123,11 @@ for (const vp of VIEWPORTS) {
     await expect(page.getByTestId('undo-btn')).toBeEnabled();
 
     await page.getByTestId('tool-rainbow').click();
+    // Verify floating brush thickness popover appears above tools and hides when a dot is selected
+    const sizePopover = page.getByTestId('brush-size-popover');
+    await expect(sizePopover).toBeVisible();
+    await page.getByTestId('brush-size-lg').click();
+    await expect(sizePopover).toBeHidden();
     await page.evaluate(
       ({ x0, y0, x1, y1 }) => {
         const stage = document.querySelector('main');
@@ -158,7 +163,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.16');
+  expect((await verRes.json()).version).toBe('0.0.17');
 
   const sm = await request.get('/sitemap.xml');
   expect(sm.status()).toBe(200);

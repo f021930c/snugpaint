@@ -195,8 +195,29 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   const [trashAnim, setTrashAnim] = useState(false);
   const [downloadAnim, setDownloadAnim] = useState(false);
   const [animTool, setAnimTool] = useState<ToolId | null>(null);
+  const [showSizePicker, setShowSizePicker] = useState(false);
+  const sizePickerTimerRef = useRef<number | null>(null);
   const drawingSoundRef = useRef<DrawingSoundController | null>(null);
   const lastDrawClientRef = useRef<{ x: number; y: number } | null>(null);
+
+  const closeSizePicker = useCallback(() => {
+    if (sizePickerTimerRef.current) {
+      window.clearTimeout(sizePickerTimerRef.current);
+      sizePickerTimerRef.current = null;
+    }
+    setShowSizePicker(false);
+  }, []);
+
+  const openSizePicker = useCallback(() => {
+    if (sizePickerTimerRef.current) {
+      window.clearTimeout(sizePickerTimerRef.current);
+    }
+    setShowSizePicker(true);
+    sizePickerTimerRef.current = window.setTimeout(() => {
+      setShowSizePicker(false);
+      sizePickerTimerRef.current = null;
+    }, 5000);
+  }, []);
   const [ready, setReady] = useState(false);
 
   // Zoom & Pan state
@@ -284,6 +305,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     return () => {
       cancelled = true;
       drawingSoundRef.current?.stop();
+      if (sizePickerTimerRef.current) window.clearTimeout(sizePickerTimerRef.current);
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
       if (isDirtyRef.current) void persistProgress();
     };
@@ -328,6 +350,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     const engine = engineRef.current;
     if (!engine) return;
+    if (showSizePicker) closeSizePicker();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -754,9 +777,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
 
       {/* Responsive Workspace Body: portrait = stacked bottom dock, landscape/desktop = left/right rails */}
       <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row">
-        {/* Tools + Brush Sizes Rail (Left in landscape, below canvas in portrait) */}
-        <aside className="order-2 landscape:order-1 lg:order-1 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-r lg:border-t-0 lg:border-r border-orange-200/80 px-2 py-2 flex flex-row landscape:flex-col lg:flex-col items-center justify-between gap-2 overflow-x-auto landscape:overflow-y-auto no-scrollbar">
-          <div className="flex flex-row landscape:flex-col lg:flex-col items-center gap-1.5 sm:gap-2">
+        {/* Tools Rail (Left in landscape, below canvas in portrait) */}
+        <aside className="order-2 landscape:order-1 lg:order-1 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-r lg:border-t-0 lg:border-r border-orange-200/80 px-2 py-1.5 sm:py-2 flex flex-row landscape:flex-col lg:flex-col items-center justify-center gap-2 no-scrollbar">
+          <div className="flex flex-row landscape:flex-col lg:flex-col items-center justify-center gap-2">
             {TOOLS.map(({ id, label }) => {
               const active = tool === id;
               const isRainbow = id === 'rainbow';
@@ -768,12 +791,17 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                     setTool(id);
                     setAnimTool(id);
                     playToolSelectSound(id);
+                    if (id === 'bucket') {
+                      closeSizePicker();
+                    } else {
+                      openSizePicker();
+                    }
                     window.setTimeout(() => setAnimTool((cur) => (cur === id ? null : cur)), 700);
                   }}
                   aria-label={label}
                   title={label}
                   data-testid={`tool-${id}`}
-                  className={`group flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 flex-col items-center justify-center rounded-2xl transition-transform duration-200 hover:-translate-y-0.5 active:scale-90 ${
+                  className={`group flex h-11 w-11 sm:h-13 sm:w-13 shrink-0 flex-col items-center justify-center rounded-2xl transition-transform duration-200 hover:-translate-y-0.5 active:scale-90 ${
                     active
                       ? isRainbow
                         ? 'animate-snug-gradient bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 text-white shadow-md scale-105 ring-2 ring-pink-300'
@@ -790,31 +818,6 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
               );
             })}
           </div>
-
-          {/* Brush Size Dots (hidden when Fill Bucket is selected to reduce clutter) */}
-          {tool !== 'bucket' && (
-            <div className="flex flex-row landscape:flex-col lg:flex-col items-center gap-1.5 pl-2 landscape:pl-0 landscape:pt-2 landscape:border-t lg:pt-2 lg:border-t border-orange-100">
-              {BRUSH_SIZES.map((sz, idx) => (
-                <button
-                  key={sz.id}
-                  type="button"
-                  onClick={() => {
-                    playCuteClickSound();
-                    setSizeIdx(idx);
-                  }}
-                  aria-label={`${sz.label} size`}
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 ${
-                    sizeIdx === idx ? 'bg-amber-200 ring-2 ring-orange-500 scale-105' : 'bg-slate-100'
-                  }`}
-                >
-                  <span
-                    className="rounded-full bg-slate-800 block"
-                    style={{ width: sz.dotPx, height: sz.dotPx }}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
         </aside>
 
         {/* Central Canvas Stage */}
@@ -827,6 +830,36 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
           style={{ touchAction: 'none' }}
           className="order-1 landscape:order-2 lg:order-2 relative flex-1 min-h-0 min-w-0 flex items-center justify-center overflow-hidden p-2 sm:p-4 bg-[#F5EDE2]"
         >
+          {/* Floating Brush Thickness Dots above the tools (hides on select or after 5s) */}
+          {showSizePicker && tool !== 'bucket' && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              data-testid="brush-size-popover"
+              className="animate-snug-pop absolute bottom-3 left-1/2 -translate-x-1/2 landscape:bottom-auto landscape:top-1/2 landscape:left-3 landscape:translate-x-0 landscape:-translate-y-1/2 lg:bottom-auto lg:top-1/2 lg:left-3 lg:translate-x-0 lg:-translate-y-1/2 z-20 flex flex-row landscape:flex-col lg:flex-col items-center gap-2 rounded-full bg-white/95 px-3 py-2 landscape:px-2 landscape:py-3 lg:px-2 lg:py-3 shadow-xl ring-2 ring-orange-200 backdrop-blur-xs"
+            >
+              {BRUSH_SIZES.map((sz, idx) => (
+                <button
+                  key={sz.id}
+                  type="button"
+                  onClick={() => {
+                    playCuteClickSound();
+                    setSizeIdx(idx);
+                    closeSizePicker();
+                  }}
+                  aria-label={`${sz.label} size`}
+                  data-testid={`brush-size-${sz.id}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-90 ${
+                    sizeIdx === idx ? 'bg-amber-200 ring-2 ring-orange-500 scale-105' : 'bg-slate-100 hover:bg-orange-50'
+                  }`}
+                >
+                  <span
+                    className="rounded-full bg-slate-800 block"
+                    style={{ width: sz.dotPx, height: sz.dotPx }}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
           {/* Floating Optional Reference Peek Card (inspired by your PDFs!) */}
           {showPeek && referenceSrc && (
             <div
@@ -870,9 +903,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
           </div>
         </main>
 
-        {/* Colour Swatches Rail (Bottom in portrait, Right in landscape) */}
-        <aside className="order-3 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-l lg:border-t-0 lg:border-l border-orange-200/80 px-2.5 py-2 flex flex-row landscape:flex-col lg:flex-col items-center gap-2 overflow-x-auto landscape:overflow-y-auto no-scrollbar">
-          <div className="flex flex-row landscape:grid landscape:grid-cols-2 lg:grid lg:grid-cols-2 items-center gap-2">
+        {/* Colour Swatches Rail (2 rows of 8 on mobile portrait = zero scroll; 2 columns on landscape/desktop) */}
+        <aside className="order-3 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-l lg:border-t-0 lg:border-l border-orange-200/80 px-2 py-2 flex items-center justify-center landscape:overflow-y-auto lg:overflow-y-auto no-scrollbar">
+          <div className="grid grid-cols-8 landscape:grid-cols-2 lg:grid-cols-2 place-items-center gap-1.5 sm:gap-2 w-full max-w-md landscape:w-auto lg:w-auto">
             {/* Rainbow Custom Colour Picker Swatch */}
             {(() => {
               const isCustomActive =
@@ -889,8 +922,8 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                   aria-label="Pick any rainbow colour"
                   title="Pick any colour"
                   data-testid="rainbow-colour-picker-btn"
-                  className={`relative flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full border-2 transition-transform active:scale-95 ${
-                    isCustomActive ? 'scale-110 ring-4 ring-slate-800 border-white' : 'border-white shadow-sm ring-1 ring-slate-300'
+                  className={`relative flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full border-2 transition-transform active:scale-95 ${
+                    isCustomActive ? 'scale-110 ring-3 ring-slate-800 border-white' : 'border-white shadow-sm ring-1 ring-slate-300'
                   }`}
                   style={{
                     background:
@@ -898,7 +931,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                   }}
                 >
                   <span
-                    className="h-5 w-5 rounded-full border-2 border-white shadow-xs"
+                    className="h-4 w-4 sm:h-5 sm:w-5 rounded-full border-2 border-white shadow-xs"
                     style={{ backgroundColor: isCustomActive ? color : '#FFFFFF' }}
                   />
                 </button>
@@ -917,8 +950,8 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                   }}
                   aria-label={swatch.name}
                   data-testid={`swatch-${swatch.hex}`}
-                  className={`h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-full border-2 transition-transform active:scale-95 ${
-                    active ? 'scale-110 ring-4 ring-slate-800 border-white' : 'border-slate-300'
+                  className={`h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-full border-2 transition-transform active:scale-95 ${
+                    active ? 'scale-110 ring-3 ring-slate-800 border-white' : 'border-slate-300'
                   }`}
                   style={{ backgroundColor: swatch.hex }}
                 />
