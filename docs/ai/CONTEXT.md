@@ -38,3 +38,6 @@
    - **Adaptive line-art normalization** on ingestion so both bold black and light pencil-grey outlines become crisp transparent-background black overlays that don't leak during flood-fill.
 2. **Starter Content:** Bundle 100% original, copyright-free starter colouring books; let the user upload their own personal PDFs/PNGs/SVGs privately via `/admin` or `data/inbox/`.
 3. **Admin Password:** Set via environment variable (`ADMIN_PASSWORD`) on the server for `/admin`.
+
+## Queued Artwork Fixes (For Next Scheduled Batch)
+- *(None currently queued — `nature-places/cosy-treehouse-ladder.jpg` fixed and visually verified on 2026-12-26.)*

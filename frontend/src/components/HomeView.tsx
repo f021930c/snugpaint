@@ -1,26 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   CloudOff,
-  Search,
   ShieldCheck,
   Smartphone,
   Sparkles,
-  X,
 } from 'lucide-react';
-import type { Book, PageItem, SyncState } from '../types';
+import type { Book, PageItem, SavedArtItem, SyncState } from '../types';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingPreview } from '../storage/db';
-import { playBackSound, playCuteClickSound } from '../engine/sounds';
+import { playCuteClickSound } from '../engine/sounds';
 import { SnugPaintLoader } from './SnugPaintLoader';
-import { FourPointStar, PopupHeaderStars, PopupRainbowBar, SnugSwirlSvg } from './PopupChrome';
+import { CuteBackButton, FourPointStar, PopupHeaderStars, PopupRainbowBar, SnugSwirlSvg, SoundToggleButton } from './PopupChrome';
 
 interface HomeViewProps {
   books: Book[];
+  allLocalPages: PageItem[];
   activeBook: Book | null;
   bookPages: PageItem[];
   loadingPages: boolean;
   savedDrawingIds: Set<string>;
+  savedArtItems: SavedArtItem[];
   progressVersion: number;
   syncState: SyncState;
   newCount: number;
@@ -28,6 +27,8 @@ interface HomeViewProps {
   onDismissSyncNotice: () => void;
   onSelectBook: (book: Book | null) => void;
   onSelectPage: (page: PageItem) => void;
+  onSelectSearchPage: (page: PageItem) => void;
+  onSelectSavedArt: (item: SavedArtItem) => void;
   onManualSync: () => void;
   onOpenLegal: () => void;
 }
@@ -80,7 +81,9 @@ function BookCard({ book, onClick }: { book: Book; onClick: () => void }) {
           <img
             src={coverSrc}
             alt={`${book.title} free kids colouring book`}
-            className="h-full w-full object-contain rounded-2xl bg-white"
+            className="h-full w-full object-contain rounded-2xl bg-white pointer-events-none select-none"
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
             loading="lazy"
           />
         ) : (
@@ -139,7 +142,9 @@ function PageCard({
           <img
             src={displaySrc}
             alt={`${page.title} colouring page`}
-            className="h-full w-full object-contain"
+            className="h-full w-full object-contain pointer-events-none select-none"
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
             loading="lazy"
           />
         ) : (
@@ -166,32 +171,258 @@ function PageCard({
   );
 }
 
-function ChunkyRefreshIcon({ className = 'h-5 w-5' }: { className?: string }) {
+const REFRESH_SPARKLES = ['#FACC15', '#F97316', '#16A34A', '#2563EB', '#38BDF8'];
+
+function burstRefreshSparkles(btn: HTMLElement) {
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+  const rect = btn.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    const dist = 42 + Math.random() * 22;
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.classList.add('snug-click-sparkle');
+    svg.style.left = `${cx - 7}px`;
+    svg.style.top = `${cy - 7}px`;
+    svg.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+    svg.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z');
+    path.setAttribute('fill', REFRESH_SPARKLES[i % REFRESH_SPARKLES.length]);
+    svg.appendChild(path);
+
+    document.body.appendChild(svg);
+    window.setTimeout(() => svg.remove(), 560);
+  }
+}
+
+function MyArtCard({
+  item,
+  progressVersion,
+  onClick,
+}: {
+  item: SavedArtItem;
+  progressVersion: number;
+  onClick: () => void;
+}) {
+  const blankThumb = useOfflineImage(item.page.thumbUrl);
+  const colouredThumb = useColouredPreview(item.page.id, true, progressVersion);
+  const displaySrc = colouredThumb || blankThumb;
+
   return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="5.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
+    <a
+      href={`/category/${encodeURIComponent(item.book.id)}/${encodeURIComponent(item.page.id)}`}
+      onClick={(e) => {
+        e.preventDefault();
+        playCuteClickSound();
+        onClick();
+      }}
+      data-testid={`my-art-card-${item.page.id}`}
+      className="snug-art-card w-[138px] h-[184px] sm:w-[150px] sm:h-[198px] focus:outline-none focus:ring-4 focus:ring-blue-400"
     >
-      <path d="M10.5 22.5A14 14 0 0 1 34.8 14.2" />
-      <path d="M35.5 8.5v6.5h-6.5" />
-      <path d="M37.5 25.5A14 14 0 0 1 13.2 33.8" />
-      <path d="M12.5 39.5V33h6.5" />
-    </svg>
+      <div className="relative flex-1 bg-white flex items-center justify-center p-2 pb-1.5">
+        <span className="snug-art-star-badge" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24">
+            <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3 1.2-6.8-5-4.9 6.9-1z" fill="#FFFFFF" />
+          </svg>
+        </span>
+        {displaySrc ? (
+          <img
+            src={displaySrc}
+            alt={`${item.page.title} coloured artwork`}
+            className="h-full w-full max-h-[126px] object-contain pointer-events-none select-none"
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
+            loading="lazy"
+          />
+        ) : (
+          <div className="h-12 w-12 rounded-full bg-sky-100 animate-pulse" />
+        )}
+      </div>
+      <div
+        className="w-full px-2 py-2 text-center text-[13px] font-bold text-white leading-tight truncate"
+        style={{ backgroundColor: item.book.color }}
+      >
+        {item.page.title}
+      </div>
+    </a>
+  );
+}
+
+function MyArtShelf({
+  items,
+  progressVersion,
+  onSelect,
+}: {
+  items: SavedArtItem[];
+  progressVersion: number;
+  onSelect: (item: SavedArtItem) => void;
+}) {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+  const [leftSliding, setLeftSliding] = useState(false);
+  const [rightSliding, setRightSliding] = useState(false);
+
+  const updateArrows = useCallback(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const maxScroll = vp.scrollWidth - vp.clientWidth;
+    if (maxScroll <= 4) {
+      setCanPrev(false);
+      setCanNext(false);
+    } else {
+      setCanPrev(vp.scrollLeft > 2);
+      setCanNext(vp.scrollLeft < maxScroll - 2);
+    }
+  }, []);
+
+  useEffect(() => {
+    updateArrows();
+    window.addEventListener('resize', updateArrows);
+    return () => window.removeEventListener('resize', updateArrows);
+  }, [items.length, updateArrows]);
+
+  const handleNav = (dir: -1 | 1, btn: HTMLButtonElement) => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    playCuteClickSound();
+    burstRefreshSparkles(btn);
+    if (dir === -1) {
+      setLeftSliding(false);
+      window.requestAnimationFrame(() => setLeftSliding(true));
+      window.setTimeout(() => setLeftSliding(false), 440);
+    } else {
+      setRightSliding(false);
+      window.requestAnimationFrame(() => setRightSliding(true));
+      window.setTimeout(() => setRightSliding(false), 440);
+    }
+    vp.scrollBy({ left: dir * 180, behavior: 'smooth' });
+  };
+
+  return (
+    <section
+      aria-label="My Art gallery"
+      data-testid="my-art-shelf"
+      className="snug-myart-card mb-6 px-3.5 sm:px-5 pt-5 pb-4 flex flex-col gap-3.5"
+    >
+      {/* Top 4-colour SnugPaint rainbow accent bar */}
+      <div className="absolute top-0 left-0 right-0 flex h-[6px]" aria-hidden="true">
+        <span className="flex-1 bg-[#F97316]" />
+        <span className="flex-1 bg-[#FACC15]" />
+        <span className="flex-1 bg-[#16A34A]" />
+        <span className="flex-1 bg-[#2563EB]" />
+      </div>
+
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 pt-0.5">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-white border-2 border-[#DCEBFA] shadow-[0_3px_8px_rgba(37,99,235,0.08)]"
+            aria-hidden="true"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 2C6.48 2 2 6.03 2 11c0 2.76 2.24 5 5 5h1.5c.83 0 1.5.67 1.5 1.5 0 .39-.15.74-.39 1.01-.23.26-.36.6-.36.99 0 1.38 1.12 2.5 2.5 2.5C17.45 22 22 17.07 22 11c0-4.97-4.48-9-10-9z"
+                fill="#FDE68A"
+                stroke="#D97706"
+                strokeWidth="1.8"
+              />
+              <circle cx="7.5" cy="10.5" r="1.5" fill="#F97316" />
+              <circle cx="10.5" cy="7" r="1.5" fill="#2563EB" />
+              <circle cx="15" cy="7.5" r="1.5" fill="#16A34A" />
+              <circle cx="17" cy="11.5" r="1.5" fill="#E11D48" />
+            </svg>
+          </div>
+          <h2 className="snug-myart-title">My Art</h2>
+          <span className="snug-myart-count">{items.length}</span>
+        </div>
+
+        <span className="hidden sm:inline text-sm font-semibold text-[#1E3A8A]">
+          Tap any picture to admire or keep painting!
+        </span>
+      </div>
+
+      {/* Centered Gallery with Animated 3D Flanking Arrows */}
+      <div className="relative flex items-center justify-center gap-2 sm:gap-3.5">
+        <div className="snug-art-arrow-wrap">
+          <button
+            type="button"
+            disabled={!canPrev}
+            onClick={(e) => handleNav(-1, e.currentTarget)}
+            aria-label="Scroll left"
+            className={`snug-art-nav is-left h-10 w-10 sm:h-12 sm:w-12 ${leftSliding ? 'is-sliding' : ''}`}
+          >
+            <svg className="h-5 w-5 sm:h-6 sm:w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <svg className="snug-hover-star s1" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#FACC15" />
+          </svg>
+          <svg className="snug-hover-star s2" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#F97316" />
+          </svg>
+        </div>
+
+        <div
+          ref={viewportRef}
+          onScroll={updateArrows}
+          className="flex-1 overflow-x-auto overflow-y-hidden scroll-smooth no-scrollbar flex items-center py-1.5 px-1"
+        >
+          <div className="flex items-center gap-3.5 sm:gap-4 mx-auto">
+            {items.map((item) => (
+              <MyArtCard
+                key={item.page.id}
+                item={item}
+                progressVersion={progressVersion}
+                onClick={() => onSelect(item)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="snug-art-arrow-wrap">
+          <button
+            type="button"
+            disabled={!canNext}
+            onClick={(e) => handleNav(1, e.currentTarget)}
+            aria-label="Scroll right"
+            className={`snug-art-nav is-right h-10 w-10 sm:h-12 sm:w-12 ${rightSliding ? 'is-sliding' : ''}`}
+          >
+            <svg className="h-5 w-5 sm:h-6 sm:w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+          <svg className="snug-hover-star s1" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#FACC15" />
+          </svg>
+          <svg className="snug-hover-star s2" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#16A34A" />
+          </svg>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export function HomeView({
   books,
+  allLocalPages,
   activeBook,
   bookPages,
   loadingPages,
   savedDrawingIds,
+  savedArtItems,
   progressVersion,
   syncState,
   newCount,
@@ -199,11 +430,59 @@ export function HomeView({
   onDismissSyncNotice,
   onSelectBook,
   onSelectPage,
+  onSelectSearchPage,
+  onSelectSavedArt,
   onManualSync,
   onOpenLegal,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
+  const [remoteSearchPages, setRemoteSearchPages] = useState<PageItem[]>([]);
   const [spinning, setSpinning] = useState(false);
+  const [pressed, setPressed] = useState(false);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2 || activeBook || !navigator.onLine) {
+      setRemoteSearchPages([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : { pages: [] }))
+        .then((data: { pages?: PageItem[] }) => {
+          setRemoteSearchPages(data.pages || []);
+        })
+        .catch(() => {});
+    }, 150);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, activeBook]);
+
+  const bookColorMap = useMemo(
+    () => new Map(books.map((b) => [b.id, b.color])),
+    [books],
+  );
+
+  const matchingPages = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const byId = new Map<string, PageItem>();
+    for (const p of allLocalPages) {
+      if (p.withdrawn) continue;
+      if (p.title.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)) {
+        byId.set(p.id, p);
+      }
+    }
+    for (const p of remoteSearchPages) {
+      if (!p.withdrawn && !byId.has(p.id)) {
+        byId.set(p.id, p);
+      }
+    }
+    return Array.from(byId.values()).slice(0, 48);
+  }, [query, allLocalPages, remoteSearchPages]);
 
   useEffect(() => {
     if (!syncNotice) return;
@@ -211,11 +490,15 @@ export function HomeView({
     return () => window.clearTimeout(t);
   }, [syncNotice, onDismissSyncNotice]);
 
-  const handleRefreshClick = () => {
+  const handleRefreshClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     playCuteClickSound();
-    setSpinning(true);
+    burstRefreshSparkles(e.currentTarget);
+    setPressed(true);
+    setSpinning(false);
+    window.requestAnimationFrame(() => setSpinning(true));
     onManualSync();
-    window.setTimeout(() => setSpinning(false), 750);
+    window.setTimeout(() => setPressed(false), 140);
+    window.setTimeout(() => setSpinning(false), 560);
   };
 
   const filteredBooks = useMemo(() => {
@@ -227,23 +510,15 @@ export function HomeView({
   return (
     <div className="min-h-dvh flex flex-col bg-[#FFF8F0] safe-top safe-bottom">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-[#FFF8F0]/95 backdrop-blur px-4 py-3 border-b border-orange-200/70">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
           {activeBook ? (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  playBackSound();
-                  onSelectBook(null);
-                }}
-                aria-label="Back to books"
-                title="Back"
-                className="group flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:from-orange-500 hover:via-rose-500 hover:to-amber-400 hover:shadow-md active:translate-y-0 active:scale-90"
-              >
-                <ArrowLeft className="h-7 w-7 transition-transform duration-200 group-hover:-translate-x-1 group-hover:scale-110" />
-              </button>
+              <CuteBackButton
+                onClick={() => onSelectBook(null)}
+                ariaLabel="Back to books"
+              />
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-800 truncate">
+                <h1 className="text-2xl sm:text-[34px] font-bold tracking-[-0.01em] text-[#1E293B] truncate leading-tight">
                   {activeBook.title}
                 </h1>
               </div>
@@ -266,42 +541,54 @@ export function HomeView({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleRefreshClick}
-            aria-label="Refresh colouring books"
-            title="Refresh & check for new colouring pages"
-            data-testid="refresh-sync-btn"
-            className={`animate-snug-gradient group flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-2 text-xs sm:text-sm font-black text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-95 ring-2 ring-white/80 ${
-              syncState === 'offline'
-                ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-400 shadow-amber-500/25'
-                : syncState === 'syncing' || spinning
-                  ? 'bg-gradient-to-r from-orange-500 via-pink-500 to-violet-500 shadow-pink-500/25'
-                  : 'bg-gradient-to-r from-sky-500 via-teal-400 to-emerald-500 shadow-teal-500/25'
-            }`}
-          >
-            <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white/25">
-              {syncState === 'offline' && !spinning ? (
-                <CloudOff className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
-              ) : (
-                <ChunkyRefreshIcon
-                  className={`h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-500 ${
-                    syncState === 'syncing' || spinning ? 'animate-spin' : 'group-hover:rotate-180'
-                  }`}
-                />
-              )}
+        <div className="flex items-center gap-2 shrink-0">
+          <SoundToggleButton />
+          <div className="snug-back-wrap relative inline-flex items-center justify-center">
+            <button
+              type="button"
+              onClick={handleRefreshClick}
+              aria-label="Refresh colouring books"
+              data-testid="refresh-sync-btn"
+              className={`snug-refresh-btn gap-2 sm:gap-3 pl-2 pr-4 py-1.5 sm:pl-3 sm:pr-6 sm:py-2.5 text-[20px] sm:text-[25px] ${
+                pressed ? 'is-pressed' : ''
+              } ${syncState === 'syncing' || spinning ? 'is-spinning' : ''}`}
+            >
+              <span className="snug-refresh-badge h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true">
+                <span className="snug-badge-ripple" />
+                {syncState === 'offline' && !spinning ? (
+                  <CloudOff className="h-5 w-5 sm:h-6 sm:w-6" />
+                ) : (
+                  <svg
+                    className="snug-refresh-icon h-5 w-5 sm:h-6 sm:w-6"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 16h5v5" />
+                  </svg>
+                )}
+              </span>
+              <span className="whitespace-nowrap">
+                {syncState === 'offline' ? 'Offline' : 'Refresh'}
+              </span>
+
+              <svg className="snug-hover-star s1" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#FACC15" />
+              </svg>
+              <svg className="snug-hover-star s2" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#F97316" />
+              </svg>
+            </button>
+            <span className="snug-help-tooltip hidden sm:block" aria-hidden="true">
+              {newCount > 0 ? `${newCount} new pages!` : 'Check for new pages!'}
             </span>
-            <span className="whitespace-nowrap">
-              {syncState === 'syncing' || spinning
-                ? 'Refreshing…'
-                : syncState === 'offline'
-                  ? 'Offline'
-                  : newCount > 0
-                    ? `Refresh · +${newCount}`
-                    : 'Refresh'}
-            </span>
-          </button>
+          </div>
         </div>
       </header>
 
@@ -376,34 +663,107 @@ export function HomeView({
           ) : (
             <>
               {books.length > 6 && (
-                <div className="relative mb-5 max-w-md mx-auto">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                <div className="snug-search-shell scroll-mt-20">
+                  <div className="snug-search-badge" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.8-3.8" />
+                    </svg>
+                  </div>
                   <input
-                    type="search"
+                    type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Find a category (e.g. Puppies, Dinosaurs, Space…)"
-                    aria-label="Search colouring categories"
-                    className="w-full rounded-2xl bg-white pl-11 pr-10 py-2.5 text-sm font-semibold text-slate-800 shadow-xs ring-1 ring-orange-200 focus:outline-none focus:ring-2 focus:ring-orange-400 select-text"
+                    onFocus={(e) => {
+                      e.currentTarget.closest('.snug-search-shell')?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start',
+                      });
+                    }}
+                    placeholder="Search categories or pictures (e.g. Puppy, Rocket, Dino...)"
+                    aria-label="Search categories or pictures"
+                    className="snug-search-input select-text"
                   />
-                  {query && (
-                    <button
-                      type="button"
-                      onClick={() => setQuery('')}
-                      aria-label="Clear search"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playCuteClickSound();
+                      setQuery('');
+                    }}
+                    aria-label="Clear search"
+                    className={`snug-search-clear ${query.trim().length > 0 ? 'is-visible' : ''}`}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
-                {filteredBooks.map((book) => (
-                  <BookCard key={book.id} book={book} onClick={() => onSelectBook(book)} />
-                ))}
-              </div>
+              {savedArtItems.length > 0 && query.trim().length === 0 && (
+                <MyArtShelf
+                  items={savedArtItems}
+                  progressVersion={progressVersion}
+                  onSelect={onSelectSavedArt}
+                />
+              )}
+
+              {query.trim().length > 0 ? (
+                <div className="space-y-6">
+                  {filteredBooks.length > 0 && (
+                    <div>
+                      <h2 className="mb-3 text-base sm:text-lg font-bold text-slate-700">
+                        Categories ({filteredBooks.length})
+                      </h2>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+                        {filteredBooks.map((book) => (
+                          <BookCard key={book.id} book={book} onClick={() => onSelectBook(book)} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {matchingPages.length > 0 && (
+                    <div>
+                      <h2 className="mb-3 text-base sm:text-lg font-bold text-slate-700">
+                        Pictures ({matchingPages.length})
+                      </h2>
+                      <div
+                        data-testid="search-pictures-grid"
+                        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6"
+                      >
+                        {matchingPages.map((page) => (
+                          <PageCard
+                            key={page.id}
+                            page={page}
+                            accentColor={bookColorMap.get(page.bookId) || '#F97316'}
+                            hasProgress={savedDrawingIds.has(page.id)}
+                            progressVersion={progressVersion}
+                            onClick={() => onSelectSearchPage(page)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredBooks.length === 0 && matchingPages.length === 0 && (
+                    <div className="mx-auto max-w-md rounded-3xl bg-white p-6 text-center shadow-sm ring-2 ring-orange-100">
+                      <p className="text-lg font-bold text-slate-800">
+                        No pictures found for &ldquo;{query.trim()}&rdquo;
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-slate-500">
+                        Try searching for Puppy, Dino, Rocket, Unicorn, or Pizza!
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+                  {filteredBooks.map((book) => (
+                    <BookCard key={book.id} book={book} onClick={() => onSelectBook(book)} />
+                  ))}
+                </div>
+              )}
             </>
           )
         ) : loadingPages && bookPages.length === 0 ? (

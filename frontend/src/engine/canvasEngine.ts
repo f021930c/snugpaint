@@ -1,6 +1,7 @@
-import type { ToolId } from '../types';
+import type { StickerId, ToolId } from '../types';
 import { buildLineArtMask, scanlineFloodFill } from './floodFill';
 import { hexToRgba } from './palette';
+import { drawStickerOnCanvas } from './stickers';
 
 const MAX_HISTORY = 25;
 
@@ -8,6 +9,7 @@ export interface EngineCallbacks {
   onHistoryChange?: (canUndo: boolean, canRedo: boolean) => void;
   onCommit?: () => void;
   onBucketFill?: () => void;
+  onStickerStamp?: () => void;
 }
 
 /**
@@ -36,6 +38,7 @@ export class ColouringEngine {
   private tool: ToolId = 'bucket';
   private color = '#EF4444';
   private brushRadius = 18;
+  private stickerId: StickerId = 'star';
   private callbacks: EngineCallbacks;
 
   constructor(
@@ -87,6 +90,10 @@ export class ColouringEngine {
     this.brushRadius = radius;
   }
 
+  setSticker(id: StickerId) {
+    this.stickerId = id;
+  }
+
   async restoreFromBlob(blob: Blob): Promise<void> {
     const url = URL.createObjectURL(blob);
     try {
@@ -109,6 +116,15 @@ export class ColouringEngine {
   }
 
   beginPoint(x: number, y: number, pressure = 0.5): void {
+    if (this.tool === 'sticker') {
+      const stampRadius = Math.max(36, Math.min(82, this.brushRadius * 2.4 + 14));
+      drawStickerOnCanvas(this.colorCtx, this.stickerId, x, y, stampRadius);
+      this.pushHistory();
+      this.callbacks.onStickerStamp?.();
+      this.callbacks.onCommit?.();
+      return;
+    }
+
     if (this.tool === 'bucket') {
       const imgData = this.colorCtx.getImageData(0, 0, this.width, this.height);
       const changed = scanlineFloodFill(
@@ -207,6 +223,54 @@ export class ColouringEngine {
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.stroke();
+    } else if (this.tool === 'glitter') {
+      // Soft shimmering base in selected colour + scattered tiny 4-point sparkles & glitter specks
+      ctx.strokeStyle = this.color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = radius * 1.95;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const steps = Math.max(1, Math.ceil(dist / Math.max(6, radius * 0.55)));
+      const glitterColors = ['#FFFFFF', '#FEF08A', '#FDE047', '#FBCFE8', '#BAE6FD'];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const cx = x0 + (x1 - x0) * t;
+        const cy = y0 + (y1 - y0) * t;
+        const specks = Math.max(3, Math.floor(radius * 0.28));
+        for (let s = 0; s < specks; s++) {
+          const angle = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * radius * 0.95;
+          const gx = cx + Math.cos(angle) * r;
+          const gy = cy + Math.sin(angle) * r;
+          const gColor = glitterColors[Math.floor(Math.random() * glitterColors.length)];
+          ctx.globalAlpha = 0.72 + Math.random() * 0.28;
+          ctx.fillStyle = gColor;
+          if (Math.random() > 0.55) {
+            // Tiny crisp 4-point glitter star
+            const sr = 2.6 + Math.random() * Math.max(2.5, radius * 0.18);
+            const ir = sr * 0.32;
+            ctx.beginPath();
+            for (let k = 0; k < 8; k++) {
+              const rad = k % 2 === 0 ? sr : ir;
+              const a = (k * Math.PI) / 4;
+              const px = gx + Math.cos(a) * rad;
+              const py = gy + Math.sin(a) * rad;
+              if (k === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.3 + Math.random() * 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
     } else if (this.tool === 'crayon') {
       // Textured waxy crayon grain along the segment
       const dist = Math.hypot(x1 - x0, y1 - y0);
@@ -230,6 +294,20 @@ export class ColouringEngine {
     }
 
     ctx.restore();
+  }
+
+  /**
+   * Returns true if the colour layer is completely blank white (e.g. after Clear or undoing all strokes).
+   */
+  isBlankWhite(): boolean {
+    const data = this.colorCtx.getImageData(0, 0, this.width, this.height).data;
+    // Stride by 16 bytes (every 4th pixel) for instant <1ms check
+    for (let i = 0; i < data.length; i += 16) {
+      if (data[i] < 252 || data[i + 1] < 252 || data[i + 2] < 252) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**

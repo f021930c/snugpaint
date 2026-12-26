@@ -21,7 +21,8 @@
 │   └── processed/                      # Processed inbox files archived here
 ├── backend/                            # Python 3.14 FastAPI server (port 8080, zero public admin)
 │   ├── app/
-│   │   ├── main.py                     # FastAPI routes (/api/books, /api/books/{id}/pages, /download/snugpaint.apk, /.well-known/assetlinks.json)
+│   │   ├── main.py                     # FastAPI routes, per-page SEO injection, standalone /privacy, /terms, /cookies, /sitemap.xml
+│   │   ├── security.py                 # AI-scraper decoy honeypot, rate limiting, hotlink blocking, security.log
 │   │   ├── config.py                   # Paths, limits, allowed extensions
 │   │   ├── processor.py                # Adaptive line-art normalization (PNG/PDF) + SHA-256 hashing
 │   │   ├── catalog.py                  # Atomic catalog.json management & soft-withdraw
@@ -40,6 +41,7 @@
 │   ├── playwright.config.ts            # Cross-resolution Playwright test config
 │   ├── public/
 │   │   ├── fonts/fredoka.woff2         # Self-hosted Fredoka rounded variable font (30 KB, 100% offline)
+│   │   ├── fonts/boogaloo.woff2        # Self-hosted Boogaloo display font for Refresh pill (10 KB, 100% offline)
 │   │   ├── logo-wordmark.png           # Tightly-cropped transparent SnugPaint website header wordmark
 │   │   ├── favicon.ico                 # Multi-res (16/32/48) transparent swirl emblem favicon
 │   │   ├── favicon-32.png              # 32x32 transparent favicon
@@ -61,16 +63,19 @@
 │   │   │   └── sync.ts                 # SHA-256 verified incremental catalog sync
 │   │   ├── engine/
 │   │   │   ├── palette.ts              # Kid-friendly 15-colour palette & brush sizes
-│   │   │   ├── sounds.ts               # Web Audio sounds (tool select, bucket splash, live pencil/brush/rainbow drawing, Mac trash, printer, download)
+│   │   │   ├── stickers.ts             # 8 crisp Canvas 2D kid stickers/stamps (Star, Heart, Rainbow, Crown, Sun, Paw, Flower, Butterfly)
+│   │   │   ├── sounds.ts               # Web Audio sounds (tool select, bucket splash, sticker stamp, celebration fanfare, star pop, drawing, Mac trash, printer, download)
 │   │   │   ├── floodFill.ts            # Fast scanline flood-fill with 1px anti-alias dilation
 │   │   │   ├── floodFill.test.ts       # Vitest unit tests for flood-fill
-│   │   │   └── canvasEngine.ts         # Decoupled Canvas 2D engine (6 tools, undo/redo, PNG export)
+│   │   │   └── canvasEngine.ts         # Decoupled Canvas 2D engine (7 tools incl. Stickers, undo/redo, PNG export)
 │   │   ├── hooks/
 │   │   │   └── useOfflineImage.ts      # Offline-first IndexedDB blob URL hook
 │   │   └── components/
-│   │       ├── HomeView.tsx            # 8-category shelf, wordmark logo, animated Refresh + centered alert, search & Legal links
-│   │       ├── ColouringWorkspace.tsx  # Responsive studio, stylus/palm rejection, tap-only Bucket, animated Trash/Print/Download/Back buttons
-│   │       ├── CuteToolIcons.tsx       # Original Lucide tool icons + hover/click animations (bucket spill, pencil/highlighter/brush curved strokes, eraser rub)
+│   │       ├── HomeView.tsx            # "My Art" Gallery shelf, 14-category shelf, wordmark logo, Sky Blue 3D Refresh + centered alert, search & Legal links
+│   │       ├── ColouringWorkspace.tsx  # Sky-blue studio, 7 per-tool 3D animated tools + Sticker Picker, CelebrationBurst on Save, stylus/palm rejection
+│   │       ├── CelebrationBurst.tsx    # "I'm Done!" confetti + 10 tappable floating smiley stars kids can pop + celebratory fanfare
+│   │       ├── PopupChrome.tsx         # Shared child-friendly 3D Back/Undo/Redo buttons & unified popup header/ribbon chrome
+│   │       ├── CuteToolIcons.tsx       # Custom animated SVG tool icons + selected-colour-matched click particles
 │   │       ├── SnugPaintLoader.tsx     # Speed-optimized spinning swirl + rainbow wave Loading... + 60fps canvas sparkles
 │   │       ├── RainbowColourPicker.tsx # Touch/stylus-friendly 2D HSV rainbow custom colour picker modal
 │   │       ├── CookieConsentModal.tsx  # Animated parent-only Cookie & Offline Storage consent popup

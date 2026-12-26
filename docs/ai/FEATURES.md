@@ -1,7 +1,7 @@
 # Feature Specification (Ages 3–7)
 
 **Status:** `CONFIRMED` (Production-ready live implementation)  
-**Last Updated:** 2026-12-25
+**Last Updated:** 2026-12-26
 
 ## 1. Colouring Tools (`frontend/src/components/ColouringWorkspace.tsx` + `src/engine/`)
 - **Cute Tool Animations & Tactile Web Audio (`src/engine/sounds.ts` + `src/index.css`):** Every tool has its own hover + click animation (bucket pour tilt, pencil scribble, brush swoosh, rainbow sparkle spin, eraser rub) and distinct selection sound (`playToolSelectSound()`), plus live drawing sounds (`DrawingSoundController`) modulated by stroke speed:
@@ -42,3 +42,28 @@
 | Desktops | 1440×900 |
 | Input Modes | Finger touch, Active stylus (pen + palm rejection), Mouse, Bucket tap-vs-drag |
 | Network Modes | Online first load, Offline reload, Offline → Online incremental sync, Auto cache-busting on version bump |
+
+## 6. Things To Do (Planned Roadmap)
+### Kid Delight (Ages 3–7)
+- [x] **"My Gallery / My Art" Shelf on Home:** Colourful top row (`my-art-shelf`) showing the child's own coloured drawings with live coloured thumbnails for 1-tap viewing or resuming.
+- [x] **"I'm Done!" Celebration Burst:** Star/confetti pop animation + cheerful fanfare chime (`CelebrationBurst.tsx`, `playCelebrationFanfare()`, `playStarPopSound()`) when saving a picture, with 10 tappable floating smiley stars kids can pop.
+- [x] **Kid Stickers & Stamps:** Purple 3D Sticker tool (`engine/stickers.ts`) with 8 tap-to-place vector stickers (Star, Heart, Rainbow, Crown, Smiley Sun, Paw Print, Flower, Butterfly) stamped directly onto the canvas (undoable, auto-saved, printable).
+- [x] **Glitter / Magic Texture Brush:** Magenta 3D Glitter wand tool (`glitter` in `canvasEngine.ts`) painting a shimmering base in the selected colour with scattered 4-point white/gold/pastel sparkles and crystalline chimes.
+- [x] **Mute / Sound On Toggle:** Friendly tactile Speaker button (`SoundToggleButton` in `PopupChrome.tsx`, persisted in `localStorage`) in the top corner of Home and Workspace for quiet places.
+
+### Frustration-Free Colouring for Little Hands
+- [ ] **"Stay Inside the Lines" Mode (Ages 3–5):** Auto-clips crayon/brush strokes to the enclosed region where the finger/stylus started.
+- [ ] **Age Mode Switch (`Little Kids 3–4` vs `Big Kids 5–7`):** Simplified big-button toolbar + 12 bright colours + Stay Inside the Lines for 3–4; full toolset + Rainbow Picker + Zoom for 5–7.
+- [ ] **Big "Continue Painting" Card:** One-tap resume card on Home for the last unfinished drawing (zero reading required).
+- [x] **Spoken Colour Names (Offline `speechSynthesis`) & High-Contrast Focus:** Friendly offline voice speaks colour names (*"Cherry Red"*, *"Sunny Yellow"*, *"Sky Blue"*) on swatch tap (`speakColourName()`), paired with `VoiceToggleButton` and global `:focus-visible` high-contrast rings; added Safari / iOS Safari Web Audio gesture unlock (`unlockAudioForSafari()`).
+
+### Parent Peace of Mind & Play Store Polish
+- [ ] **Simple Parent Gate:** Press-and-hold (2s) or easy sum (`3 + 4 = ?`) protecting Settings, Clear All Data, Legal links, and Backup/Restore.
+- [ ] **One-Tap Drawing Backup & Restore:** Export/import all locally saved IndexedDB drawings (`.snugpaint` / ZIP) so nothing is lost when switching devices.
+- [ ] **Print Blank or Coloured A4 Option:** Choose between printing the child's coloured artwork or the clean blank line-art page for physical crayons.
+
+### Reliability, Content & Protection
+- [ ] **Switch GitHub Repo (`f021930c/snugpaint`) to Private:** Prevent external cloning of source code & artwork (host APK directly on `colouring.faleiro.uk/download/snugpaint.apk`).
+- [ ] **Auto Build-ID Cache Busting + Footer Live/Offline Indicator:** Embed unique build ID in `/api/version` + show tiny `● Live · v0.0.26` / `○ Offline Cache` status in footer; optionally have Refresh button check `/api/version` too.
+- [x] **Fix `nature-places/cosy-treehouse-ladder`:** Regenerated with a clean, properly aligned symmetrical wooden ladder and visually verified.
+- [ ] **Grow New Categories to 15–20+ Unique Drawings Each:** *Cartoons & Superheroes*, *Holidays & Parties*, *Sports & Games*, *ABC & Numbers*, *Community Helpers*, and *Clothes & Style*.

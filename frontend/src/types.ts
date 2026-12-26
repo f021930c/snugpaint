@@ -29,6 +29,14 @@ export interface PageItem {
   updatedAt: string;
 }
 
-export type ToolId = 'bucket' | 'crayon' | 'marker' | 'brush' | 'rainbow' | 'eraser';
+export type ToolId = 'bucket' | 'crayon' | 'marker' | 'brush' | 'rainbow' | 'glitter' | 'sticker' | 'eraser';
+
+export type StickerId = 'star' | 'heart' | 'rainbow' | 'crown' | 'sun' | 'paw' | 'flower' | 'butterfly';
+
+export interface SavedArtItem {
+  page: PageItem;
+  book: Book;
+  updatedAt: number;
+}
 
 export type SyncState = 'idle' | 'syncing' | 'synced' | 'offline' | 'updated';

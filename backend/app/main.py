@@ -10,6 +10,18 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from .catalog import catalog_etag, load_catalog
 from .config import ASSETS_DIR, DATA_DIR, FRONTEND_DIST
+from .security import (
+    HONEYPOT_PATHS,
+    build_decoy_html,
+    build_decoy_json,
+    check_rate_limit,
+    get_client_ip,
+    is_blocked_scraper,
+    is_hotlink_blocked,
+    is_ip_trapped,
+    log_security_event,
+    trap_ip,
+)
 from .watcher import start_inbox_watcher
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -32,12 +44,50 @@ app = FastAPI(title="SnugPaint — Kids Colouring App", docs_url=None, redoc_url
 
 
 @app.middleware("http")
-async def add_security_headers(request: Request, call_next):
+async def anti_scraper_and_security_headers(request: Request, call_next):
+    path = request.url.path
+    ua = request.headers.get("user-agent", "")
+    ip = get_client_ip(request)
+
+    # 1. Honeypot trap endpoints: flag IP and serve harmless decoy (never real data)
+    if path in HONEYPOT_PATHS or path.startswith("/honey/"):
+        if path in HONEYPOT_PATHS:
+            trap_ip(ip, path, ua)
+        if path.endswith(".svg"):
+            svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect x="30" y="30" width="140" height="140" fill="none" stroke="#000" stroke-width="4"/></svg>'
+            return Response(content=svg, media_type="image/svg+xml", headers={"X-Robots-Tag": "noindex, noai, noimageai"})
+        if path.startswith("/api/"):
+            return JSONResponse(content=build_decoy_json(), headers={"X-Robots-Tag": "noindex, noai"})
+        return HTMLResponse(content=build_decoy_html(), headers={"X-Robots-Tag": "noindex, nofollow, noai, noimageai"})
+
+    # 2. Known AI training crawlers, bulk site rippers, or previously honeypot-trapped IPs
+    #    (Always keep /robots.txt, /privacy, /terms, /cookies accessible)
+    if path not in ("/robots.txt", "/privacy", "/terms", "/cookies", "/api/health"):
+        if is_blocked_scraper(ua) or is_ip_trapped(ip):
+            log_security_event("SCRAPER_DIVERTED", ip, path, ua)
+            if path.startswith("/api/"):
+                return JSONResponse(content=build_decoy_json(), headers={"X-Robots-Tag": "noindex, noai"})
+            return HTMLResponse(content=build_decoy_html(), headers={"X-Robots-Tag": "noindex, nofollow, noai, noimageai"})
+
+    # 3. Sliding-window rate limiting on API & assets (generous for real offline PWA sync, stops bulk rippers)
+    if path.startswith("/api/assets/"):
+        if is_hotlink_blocked(request):
+            log_security_event("HOTLINK_BLOCKED", ip, path, ua)
+            return Response(status_code=403, content="Hotlinking is not permitted.")
+        if not check_rate_limit(ip, "assets", max_requests=450, window_seconds=60):
+            log_security_event("RATE_LIMIT_ASSETS", ip, path, ua)
+            return JSONResponse(status_code=429, content={"detail": "Too many requests. Please slow down."})
+    elif path.startswith("/api/") and path != "/api/health":
+        if not check_rate_limit(ip, "api", max_requests=90, window_seconds=60):
+            log_security_event("RATE_LIMIT_API", ip, path, ua)
+            return JSONResponse(status_code=429, content={"detail": "Too many requests. Please slow down."})
+
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+    response.headers["X-Robots-Tag"] = "noai, noimageai"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self'; "
@@ -251,13 +301,32 @@ def get_book_pages(book_id: str, request: Request):
     return JSONResponse(content=payload, headers={"ETag": etag, "Cache-Control": "no-cache"})
 
 
-@app.get("/api/catalog")
-def get_catalog(request: Request):
+@app.get("/api/search")
+def search_pages(q: str = ""):
+    term = q.strip().lower()
+    if len(term) < 2:
+        return JSONResponse(content={"pages": []}, headers={"Cache-Control": "no-cache"})
     cat = load_catalog()
-    etag = catalog_etag(cat)
-    if request.headers.get("if-none-match") == etag:
-        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
-    return JSONResponse(content=cat, headers={"ETag": etag, "Cache-Control": "no-cache"})
+    book_titles = {b["id"]: b.get("title", "").lower() for b in cat.get("books", [])}
+    matches = []
+    for p in cat.get("pages", []):
+        if p.get("withdrawn"):
+            continue
+        haystack = f"{p.get('title', '').lower()} {p.get('id', '').lower()} {book_titles.get(p.get('bookId', ''), '')}"
+        if term in haystack:
+            matches.append(p)
+            if len(matches) >= 48:
+                break
+    return JSONResponse(content={"pages": matches}, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/catalog")
+def get_catalog_disabled(request: Request):
+    """Bulk catalog dump is disabled to prevent single-request scraping; divert probes to decoy."""
+    ip = get_client_ip(request)
+    ua = request.headers.get("user-agent", "")
+    log_security_event("BULK_CATALOG_PROBE", ip, "/api/catalog", ua)
+    return JSONResponse(content=build_decoy_json(), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, noai"})
 
 
 @app.get("/api/assets/{filename}")
@@ -304,41 +373,62 @@ def _inject_route_seo(raw_html: str, full_path: str) -> str:
         page = next((p for p in cat.get("pages", []) if p["id"] == page_id and p["bookId"] == book_id), None)
 
     if page:
-        title = f"{page['title']} — Free {book['title']} Colouring Page | SnugPaint"
-        desc = (
-            f"Colour {page['title']} online for free in SnugPaint! Clean, ad-free "
+        title = page.get("seoTitle") or f"{page['title']} — Free {book['title']} Colouring Page for Kids | SnugPaint"
+        desc = page.get("seoDescription") or (
+            f"Colour {page['title']} online for free or print at home! Clean, ad-free "
             f"{book['title'].lower()} colouring page for children aged 3 to 7 with finger touch and active stylus."
+        )
+        keywords = page.get("seoKeywords") or (
+            f"{page['title'].lower()} colouring page, free {book['title'].lower()} colouring pages, kids colouring ages 3-7, SnugPaint"
         )
         canonical = f"{SITE_ORIGIN}/category/{book_id}/{page['id']}"
         og_image = f"{SITE_ORIGIN}{page['thumbUrl']}"
-        extra_ld = {
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "SnugPaint", "item": f"{SITE_ORIGIN}/"},
-                {"@type": "ListItem", "position": 2, "name": book["title"], "item": f"{SITE_ORIGIN}/category/{book_id}"},
-                {"@type": "ListItem", "position": 3, "name": page["title"], "item": canonical},
-            ],
-        }
+        extra_ld = [
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "SnugPaint", "item": f"{SITE_ORIGIN}/"},
+                    {"@type": "ListItem", "position": 2, "name": book["title"], "item": f"{SITE_ORIGIN}/category/{book_id}"},
+                    {"@type": "ListItem", "position": 3, "name": page["title"], "item": canonical},
+                ],
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "ImageObject",
+                "name": page["title"],
+                "description": desc,
+                "url": canonical,
+                "contentUrl": f"{SITE_ORIGIN}{page['lineArtUrl']}",
+                "thumbnailUrl": og_image,
+                "isAccessibleForFree": True,
+                "typicalAgeRange": "3-7",
+                "isFamilyFriendly": True,
+            },
+        ]
     else:
-        title = f"{book['title']} Colouring Pages — Free Kids Colouring Book | SnugPaint"
-        desc = (
+        title = book.get("seoTitle") or f"{book['title']} Colouring Pages — Free Kids Colouring Book | SnugPaint"
+        desc = book.get("seoDescription") or (
             f"Explore free, ad-free {book['title'].lower()} colouring pages for kids aged 3 to 7 on SnugPaint. "
             "Works offline on tablets, phones, and Android with finger touch and active stylus."
         )
+        keywords = f"{book['title'].lower()} colouring pages, free kids colouring book, ages 3-7, printable colouring, SnugPaint"
         canonical = f"{SITE_ORIGIN}/category/{book_id}"
         og_image = f"{SITE_ORIGIN}{book.get('coverUrl') or '/icon-512.png'}"
-        extra_ld = {
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "SnugPaint", "item": f"{SITE_ORIGIN}/"},
-                {"@type": "ListItem", "position": 2, "name": book["title"], "item": canonical},
-            ],
-        }
+        extra_ld = [
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "SnugPaint", "item": f"{SITE_ORIGIN}/"},
+                    {"@type": "ListItem", "position": 2, "name": book["title"], "item": canonical},
+                ],
+            },
+        ]
 
     esc_title = html.escape(title)
     esc_desc = html.escape(desc, quote=True)
+    esc_kw = html.escape(keywords, quote=True)
     esc_canon = html.escape(canonical, quote=True)
     esc_img = html.escape(og_image, quote=True)
 
@@ -360,9 +450,16 @@ def _inject_route_seo(raw_html: str, full_path: str) -> str:
     out = re.sub(r'<meta\s+property="og:description"\s+content="[^"]*"\s*/?>', f'<meta property="og:description" content="{esc_desc}" />', out, count=1, flags=re.DOTALL)
     out = re.sub(r'<meta\s+property="og:url"\s+content="[^"]*"\s*/?>', f'<meta property="og:url" content="{esc_canon}" />', out, count=1)
     out = re.sub(r'<meta\s+property="og:image"\s+content="[^"]*"\s*/?>', f'<meta property="og:image" content="{esc_img}" />', out, count=1)
+    out = re.sub(r'<meta\s+name="twitter:title"\s+content="[^"]*"\s*/?>', f'<meta name="twitter:title" content="{esc_title}" />', out, count=1)
+    out = re.sub(r'<meta\s+name="twitter:description"\s+content="[^"]*"\s*/?>', f'<meta name="twitter:description" content="{esc_desc}" />', out, count=1, flags=re.DOTALL)
+    out = re.sub(r'<meta\s+name="twitter:image"\s+content="[^"]*"\s*/?>', f'<meta name="twitter:image" content="{esc_img}" />', out, count=1)
 
-    breadcrumb_script = f'<script type="application/ld+json">{json.dumps(extra_ld)}</script>\n  </head>'
-    out = out.replace("</head>", breadcrumb_script, 1)
+    extra_head = (
+        f'<meta name="keywords" content="{esc_kw}" />\n    '
+        + "\n    ".join(f'<script type="application/ld+json">{json.dumps(ld)}</script>' for ld in extra_ld)
+        + "\n  </head>"
+    )
+    out = out.replace("</head>", extra_head, 1)
     return out
 
 

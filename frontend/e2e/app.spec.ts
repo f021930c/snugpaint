@@ -48,7 +48,7 @@ for (const vp of VIEWPORTS) {
 
     const bookCards = page.locator('[data-testid^="book-card-"]');
     await expect(bookCards.first()).toBeVisible();
-    expect(await bookCards.count()).toBe(8);
+    expect(await bookCards.count()).toBeGreaterThanOrEqual(14);
     await expect(page.getByText('Tap, Paint & Play!')).toBeVisible();
     await expect(page.getByTestId('open-admin-btn')).toHaveCount(0);
 
@@ -166,7 +166,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.25');
+  expect((await verRes.json()).version).toBe('0.0.26');
 
   for (const legalPath of ['/privacy', '/terms', '/cookies']) {
     const lr = await request.get(legalPath);

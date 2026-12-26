@@ -17,7 +17,6 @@ export const KID_PALETTE: ColourSwatch[] = [
   { name: 'Peach', hex: '#FDBA74' },
   { name: 'Teddy Brown', hex: '#92400E' },
   { name: 'Cloud White', hex: '#FFFFFF' },
-  { name: 'Silver Grey', hex: '#94A3B8' },
   { name: 'Midnight Black', hex: '#1E293B' },
 ];
 

@@ -1,42 +1,45 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   Eye,
   EyeOff,
-  Redo2,
   RotateCcw,
   Trash2,
-  Undo2,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { PageItem, ToolId } from '../types';
+import type { PageItem, StickerId, ToolId } from '../types';
 import { ColouringEngine } from '../engine/canvasEngine';
 import { BRUSH_SIZES, KID_PALETTE } from '../engine/palette';
+import { KID_STICKERS } from '../engine/stickers';
 import {
   DrawingSoundController,
-  playBackSound,
+  isVoiceEnabled,
   playBucketSplashSound,
   playCuteClickSound,
   playDownloadSound,
   playMacTrashSound,
   playPrinterSound,
+  playStickerStampSound,
   playToolSelectSound,
   playTrashLidPop,
+  speakColourName,
+  toggleVoiceEnabled,
 } from '../engine/sounds';
 import { RainbowColourPicker } from './RainbowColourPicker';
-import { CuteToolIcon } from './CuteToolIcons';
+import { CelebrationBurst } from './CelebrationBurst';
+import { CuteToolIcon, TOOL_VISUAL_META, spawnToolParticles } from './CuteToolIcons';
 import { SnugPaintLoader } from './SnugPaintLoader';
-import { PopupHeaderStars, PopupRainbowBar } from './PopupChrome';
+import { CuteBackButton, CuteHistoryButton, PopupHeaderStars, PopupRainbowBar, SoundToggleButton } from './PopupChrome';
 import { useOfflineImage } from '../hooks/useOfflineImage';
-import { loadDrawingProgress, saveDrawingProgress } from '../storage/db';
+import { deleteDrawingProgress, loadDrawingProgress, saveDrawingProgress } from '../storage/db';
 
 interface ColouringWorkspaceProps {
   page: PageItem;
   onBack: () => void;
   onProgressSaved: (pageId: string) => void;
+  onProgressDeleted: (pageId: string) => void;
 }
 
 function CutePrinterIcon({ rolling }: { rolling: boolean }) {
@@ -173,10 +176,12 @@ const TOOLS: Array<{ id: ToolId; label: string }> = [
   { id: 'marker', label: 'Highlighter' },
   { id: 'brush', label: 'Paintbrush' },
   { id: 'rainbow', label: 'Rainbow' },
+  { id: 'glitter', label: 'Glitter' },
+  { id: 'sticker', label: 'Stickers' },
   { id: 'eraser', label: 'Eraser' },
 ];
 
-export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringWorkspaceProps) {
+export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDeleted }: ColouringWorkspaceProps) {
   const lineArtSrc = useOfflineImage(page.lineArtUrl);
   const referenceSrc = useOfflineImage(page.referenceUrl);
 
@@ -188,6 +193,53 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   const [tool, setTool] = useState<ToolId>('bucket');
   const [color, setColor] = useState<string>(KID_PALETTE[0].hex);
   const [sizeIdx, setSizeIdx] = useState<number>(1);
+  const [stickerId, setStickerId] = useState<StickerId>('star');
+  const [showStickerPicker, setShowStickerPicker] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [voiceOn, setVoiceOn] = useState<boolean>(() => isVoiceEnabled());
+  const [voicePressed, setVoicePressed] = useState(false);
+  const [voiceToggled, setVoiceToggled] = useState(false);
+
+  const spawnVoiceBurst = (btn: HTMLElement, muted: boolean) => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = btn.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const colors = ['#FACC15', '#2563EB', '#16A34A', '#F97316'];
+    const count = muted ? 5 : 7;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const dist = 28 + Math.random() * 14;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '13');
+      svg.setAttribute('height', '13');
+      svg.classList.add('snug-fx-particle');
+      svg.style.left = `${cx - 6.5}px`;
+      svg.style.top = `${cy - 6.5}px`;
+      svg.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+      svg.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+      const isDot = muted || i % 2 === 1;
+      const shape = document.createElementNS('http://www.w3.org/2000/svg', isDot ? 'circle' : 'path');
+      if (muted) {
+        shape.setAttribute('cx', '12');
+        shape.setAttribute('cy', '12');
+        shape.setAttribute('r', '5');
+        shape.setAttribute('fill', '#CBD5E1');
+      } else if (isDot) {
+        shape.setAttribute('cx', '12');
+        shape.setAttribute('cy', '12');
+        shape.setAttribute('r', '5.5');
+        shape.setAttribute('fill', colors[i % colors.length]);
+      } else {
+        shape.setAttribute('d', 'M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z');
+        shape.setAttribute('fill', colors[i % colors.length]);
+      }
+      svg.appendChild(shape);
+      document.body.appendChild(svg);
+      window.setTimeout(() => svg.remove(), 580);
+    }
+  };
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [showPeek, setShowPeek] = useState(false);
@@ -251,6 +303,12 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     if (!isDirtyRef.current) return;
     const engine = engineRef.current;
     if (!engine) return;
+    if (engine.isBlankWhite()) {
+      await deleteDrawingProgress(page.id);
+      onProgressDeleted(page.id);
+      isDirtyRef.current = false;
+      return;
+    }
     const [blob, previewBlob] = await Promise.all([
       engine.exportColorLayerBlob(),
       engine.exportPreviewThumbBlob(360),
@@ -260,7 +318,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
       onProgressSaved(page.id);
       isDirtyRef.current = false;
     }
-  }, [page.id, onProgressSaved]);
+  }, [page.id, onProgressSaved, onProgressDeleted]);
 
   const scheduleSave = useCallback(() => {
     isDirtyRef.current = true;
@@ -286,11 +344,15 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
         onBucketFill: () => {
           playBucketSplashSound();
         },
+        onStickerStamp: () => {
+          playStickerStampSound();
+        },
         onCommit: scheduleSave,
       });
       engine.setTool(tool);
       engine.setColor(color);
       engine.setBrushRadius(BRUSH_SIZES[sizeIdx].radius);
+      engine.setSticker(stickerId);
       engineRef.current = engine;
       if (!drawingSoundRef.current) {
         drawingSoundRef.current = new DrawingSoundController();
@@ -336,6 +398,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   useEffect(() => {
     engineRef.current?.setBrushRadius(BRUSH_SIZES[sizeIdx].radius);
   }, [sizeIdx]);
+  useEffect(() => {
+    engineRef.current?.setSticker(stickerId);
+  }, [stickerId]);
 
   const clientToArtwork = (clientX: number, clientY: number) => {
     const canvas = colorCanvasRef.current;
@@ -353,6 +418,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     const engine = engineRef.current;
     if (!engine) return;
     if (showSizePicker) closeSizePicker();
+    if (showStickerPicker) setShowStickerPicker(false);
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -401,8 +467,8 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     const pt = clientToArtwork(e.clientX, e.clientY);
     if (!pt) return;
 
-    // For Paint Bucket: wait for a clean tap on pointerup so scrolling/panning or pinch never drops paint!
-    if (tool === 'bucket') {
+    // For Paint Bucket & Sticker Stamp: wait for a clean tap on pointerup so scrolling/panning or pinch never drops paint/stickers!
+    if (tool === 'bucket' || tool === 'sticker') {
       pendingBucketRef.current = {
         pointerId: e.pointerId,
         startX: e.clientX,
@@ -554,6 +620,8 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
     a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await persistProgress();
+    setShowCelebration(true);
   };
 
   const handlePrint = async () => {
@@ -623,52 +691,41 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
   };
 
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#FFF8F0] safe-top safe-bottom safe-left safe-right">
+    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#EAF6FF] safe-top safe-bottom safe-left safe-right">
       {/* Top Action Bar */}
-      <header className="shrink-0 flex items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 py-2 bg-white/95 border-b border-orange-200/80 shadow-xs z-20">
+      <header className="shrink-0 flex items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 py-2 bg-white border-b border-[#DCEBFA] shadow-xs z-20">
         <div className="flex items-center gap-1 sm:gap-2">
-          <button
-            type="button"
+          <CuteBackButton
+            size="sm"
+            ariaLabel="Back to gallery"
+            testId="workspace-back-btn"
             onClick={async () => {
-              playBackSound();
               await persistProgress();
               onBack();
             }}
-            aria-label="Back to gallery"
-            title="Back"
-            data-testid="workspace-back-btn"
-            className="group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:from-orange-500 hover:via-rose-500 hover:to-amber-400 hover:shadow-md active:translate-y-0 active:scale-90"
-          >
-            <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6 transition-transform duration-200 group-hover:-translate-x-1 group-hover:scale-110" />
-          </button>
+          />
 
-          <button
-            type="button"
+          <CuteHistoryButton
+            kind="undo"
             disabled={!canUndo}
             onClick={() => {
               playCuteClickSound();
-              engineRef.current?.undo();
+              if (engineRef.current?.undo()) {
+                scheduleSave();
+              }
             }}
-            aria-label="Undo"
-            data-testid="undo-btn"
-            className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 disabled:opacity-35 active:scale-95"
-          >
-            <Undo2 className="h-5 w-5 sm:h-6 sm:w-6" />
-          </button>
+          />
 
-          <button
-            type="button"
+          <CuteHistoryButton
+            kind="redo"
             disabled={!canRedo}
             onClick={() => {
               playCuteClickSound();
-              engineRef.current?.redo();
+              if (engineRef.current?.redo()) {
+                scheduleSave();
+              }
             }}
-            aria-label="Redo"
-            data-testid="redo-btn"
-            className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 disabled:opacity-35 active:scale-95"
-          >
-            <Redo2 className="h-5 w-5 sm:h-6 sm:w-6" />
-          </button>
+          />
         </div>
 
         {/* Zoom Controls */}
@@ -712,8 +769,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
           </button>
         </div>
 
-        {/* Peek, Clear, Print, Save */}
+        {/* Peek, Sound, Clear, Print, Save */}
         <div className="flex items-center gap-1 sm:gap-2">
+          <SoundToggleButton compact />
           {referenceSrc && (
             <button
               type="button"
@@ -779,44 +837,46 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
 
       {/* Responsive Workspace Body: portrait = stacked bottom dock, landscape/desktop = left/right rails */}
       <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row">
-        {/* Tools Rail (Left in landscape, below canvas in portrait) */}
-        <aside className="order-2 landscape:order-1 lg:order-1 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-r lg:border-t-0 lg:border-r border-orange-200/80 px-2 py-1.5 sm:py-2 flex flex-row landscape:flex-col lg:flex-col items-center justify-center gap-2 no-scrollbar">
-          <div className="flex flex-row landscape:flex-col lg:flex-col items-center justify-center gap-2">
+        {/* Tools Rail (1x8 row in portrait, 2x4 grid in mobile-landscape so all 8 fit above 390px height, 1x8 column on desktop) */}
+        <aside className="order-2 landscape:order-1 lg:order-1 shrink-0 bg-white border-t landscape:border-t-0 landscape:border-r lg:border-t-0 lg:border-r border-[#DCEBFA] px-1 sm:px-2 py-1.5 sm:py-2.5 flex flex-row landscape:flex-col lg:flex-col items-center justify-center z-10">
+          <div className="flex flex-row landscape:grid landscape:grid-cols-2 lg:flex lg:flex-col items-center justify-center gap-1 sm:gap-2">
             {TOOLS.map(({ id, label }) => {
               const active = tool === id;
-              const isRainbow = id === 'rainbow';
+              const meta = TOOL_VISUAL_META[id];
               return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setTool(id);
-                    setAnimTool(id);
-                    playToolSelectSound(id);
-                    if (id === 'bucket') {
-                      closeSizePicker();
-                    } else {
-                      openSizePicker();
-                    }
-                    window.setTimeout(() => setAnimTool((cur) => (cur === id ? null : cur)), 700);
-                  }}
-                  aria-label={label}
-                  title={label}
-                  data-testid={`tool-${id}`}
-                  className={`group flex h-11 w-11 sm:h-13 sm:w-13 shrink-0 flex-col items-center justify-center rounded-2xl transition-transform duration-200 hover:-translate-y-0.5 active:scale-90 ${
-                    active
-                      ? isRainbow
-                        ? 'animate-snug-gradient bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 text-white shadow-md scale-105 ring-2 ring-pink-300'
-                        : 'bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md scale-105 ring-2 ring-orange-300'
-                      : 'bg-orange-50 text-slate-700 hover:bg-orange-100 hover:shadow-xs'
-                  }`}
-                >
-                  <CuteToolIcon
-                    toolId={id}
-                    selectedColor={tool === 'rainbow' ? '' : color}
-                    playing={animTool === id}
-                  />
-                </button>
+                <div key={id} className={`snug-tool-wrap ${meta.cls}`}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      setTool(id);
+                      setAnimTool(null);
+                      window.requestAnimationFrame(() => setAnimTool(id));
+                      playToolSelectSound(id);
+                      spawnToolParticles(e.currentTarget, id, color);
+                      if (id === 'sticker') {
+                        closeSizePicker();
+                        setShowStickerPicker((cur) => (tool === 'sticker' ? !cur : true));
+                      } else if (id === 'bucket') {
+                        closeSizePicker();
+                        setShowStickerPicker(false);
+                      } else {
+                        setShowStickerPicker(false);
+                        openSizePicker();
+                      }
+                      window.setTimeout(() => setAnimTool((cur) => (cur === id ? null : cur)), 520);
+                    }}
+                    aria-label={label}
+                    data-testid={`tool-${id}`}
+                    className={`snug-tool-btn ${meta.cls} h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-[13px] sm:rounded-[16px] ${
+                      active ? 'is-active' : ''
+                    } ${animTool === id ? 'anim-click' : ''}`}
+                  >
+                    <CuteToolIcon toolId={id} selectedColor={color} />
+                  </button>
+                  <span className="snug-tool-tip hidden landscape:block lg:block" aria-hidden="true">
+                    {meta.tip}
+                  </span>
+                </div>
               );
             })}
           </div>
@@ -829,11 +889,14 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
           onPointerMove={handlePointerMove}
           onPointerUp={(e) => handlePointerUpOrCancel(e, false)}
           onPointerCancel={(e) => handlePointerUpOrCancel(e, true)}
-          style={{ touchAction: 'none' }}
-          className="order-1 landscape:order-2 lg:order-2 relative flex-1 min-h-0 min-w-0 flex items-center justify-center overflow-hidden p-2 sm:p-4 bg-[#F5EDE2]"
+          style={{
+            touchAction: 'none',
+            backgroundImage: 'radial-gradient(circle at 60% 35%, rgba(255, 255, 255, 0.65) 0%, transparent 68%)',
+          }}
+          className="order-1 landscape:order-2 lg:order-2 relative flex-1 min-h-0 min-w-0 flex items-center justify-center overflow-hidden p-2 sm:p-4 bg-[#EAF6FF]"
         >
           {/* Floating Brush Thickness Dots above the tools (hides on select or after 5s) */}
-          {showSizePicker && tool !== 'bucket' && (
+          {showSizePicker && tool !== 'bucket' && tool !== 'sticker' && (
             <div
               onPointerDown={(e) => e.stopPropagation()}
               data-testid="brush-size-popover"
@@ -862,6 +925,36 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
               ))}
             </div>
           )}
+          {/* Floating Fun Kid Stickers & Stamps Picker */}
+          {showStickerPicker && tool === 'sticker' && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              data-testid="sticker-picker-popover"
+              className="animate-snug-pop absolute bottom-3 left-1/2 -translate-x-1/2 landscape:bottom-auto landscape:top-1/2 landscape:left-3 landscape:translate-x-0 landscape:-translate-y-1/2 lg:bottom-auto lg:top-1/2 lg:left-3 lg:translate-x-0 lg:-translate-y-1/2 z-20 grid grid-cols-4 landscape:grid-cols-2 lg:grid-cols-2 gap-1.5 rounded-[24px] bg-white/95 p-2.5 shadow-xl ring-2 ring-purple-200 backdrop-blur-xs"
+            >
+              {KID_STICKERS.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    playCuteClickSound();
+                    setStickerId(st.id);
+                    setShowStickerPicker(false);
+                  }}
+                  aria-label={`${st.label} sticker`}
+                  title={st.label}
+                  data-testid={`sticker-opt-${st.id}`}
+                  style={{ backgroundColor: st.bg }}
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-transform hover:scale-110 active:scale-90 ${
+                    stickerId === st.id ? 'ring-3 ring-purple-500 scale-105 shadow-md' : 'ring-1 ring-black/5'
+                  }`}
+                >
+                  {st.emoji}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Floating Optional Reference Peek Card (inspired by your PDFs!) */}
           {showPeek && referenceSrc && (
             <div
@@ -878,7 +971,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
           )}
 
           <div
-            className="relative shadow-xl rounded-xl overflow-hidden bg-white"
+            className="relative rounded-[18px] sm:rounded-[24px] border-2 border-white/90 shadow-[0_12px_28px_rgba(37,99,235,0.08)] overflow-hidden bg-white"
             style={{
               aspectRatio: `${page.width || 960} / ${page.height || 1120}`,
               maxHeight: '100%',
@@ -891,7 +984,8 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
             <canvas
               ref={colorCanvasRef}
               data-testid="color-canvas"
-              className="absolute inset-0 h-full w-full block"
+              onContextMenu={(e) => e.preventDefault()}
+              className="absolute inset-0 h-full w-full block select-none"
             />
             <canvas
               ref={lineArtCanvasRef}
@@ -906,7 +1000,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
         </main>
 
         {/* Colour Swatches Rail (2 rows of 8 on mobile portrait = zero scroll; 2 columns on landscape/desktop) */}
-        <aside className="order-3 shrink-0 bg-white/95 border-t landscape:border-t-0 landscape:border-l lg:border-t-0 lg:border-l border-orange-200/80 px-2 py-2 flex items-center justify-center landscape:overflow-y-auto lg:overflow-y-auto no-scrollbar">
+        <aside className="order-3 shrink-0 bg-white border-t landscape:border-t-0 landscape:border-l lg:border-t-0 lg:border-l border-[#DCEBFA] px-2 py-2 flex items-center justify-center landscape:overflow-y-auto lg:overflow-y-auto no-scrollbar">
           <div className="grid grid-cols-8 landscape:grid-cols-2 lg:grid-cols-2 place-items-center gap-1.5 sm:gap-2 w-full max-w-md landscape:w-auto lg:w-auto">
             {/* Rainbow Custom Colour Picker Swatch */}
             {(() => {
@@ -947,6 +1041,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                   type="button"
                   onClick={() => {
                     playCuteClickSound();
+                    speakColourName(swatch.name);
                     setColor(swatch.hex);
                     if (tool === 'eraser' || tool === 'rainbow') setTool('bucket');
                   }}
@@ -959,14 +1054,71 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved }: ColouringW
                 />
               );
             })}
+
+            {/* Animated 4-Colour Ring Colour Voice Toggle Circle (16th slot, exact same size as colour swatches) */}
+            <div className="snug-cvoice-wrap">
+              <button
+                type="button"
+                onClick={(e) => {
+                  const next = toggleVoiceEnabled();
+                  setVoiceOn(next);
+                  setVoicePressed(true);
+                  setVoiceToggled(false);
+                  window.requestAnimationFrame(() => setVoiceToggled(true));
+                  spawnVoiceBurst(e.currentTarget, !next);
+                  playCuteClickSound();
+                  if (next) {
+                    speakColourName('Colour voice on');
+                  }
+                  window.setTimeout(() => setVoicePressed(false), 140);
+                  window.setTimeout(() => setVoiceToggled(false), 480);
+                }}
+                aria-label={voiceOn ? 'Mute colour voice' : 'Unmute colour voice'}
+                aria-pressed={!voiceOn}
+                title={voiceOn ? 'Colour Voice: On' : 'Colour Voice: Off'}
+                data-testid="palette-voice-btn"
+                className={`snug-cvoice-btn h-9 w-9 sm:h-11 sm:w-11 shrink-0 ${
+                  !voiceOn ? 'is-muted' : ''
+                } ${voicePressed ? 'is-pressed' : ''} ${voiceToggled ? 'is-toggled' : ''}`}
+              >
+                <svg
+                  className="cvoice-icon h-5 w-5 sm:h-6 sm:w-6 overflow-visible"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon className="cvoice-speaker" points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+                  <path className="cvoice-wave-1" d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path className="cvoice-wave-2" d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  <line className="cvoice-mute-slash" x1="3" y1="3" x2="21" y2="21" strokeWidth="3" />
+                </svg>
+
+                <svg className="snug-hover-star s1" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#FACC15" />
+                </svg>
+                <svg className="snug-hover-star s2" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="#F97316" />
+                </svg>
+              </button>
+              <span className="snug-cvoice-ring" aria-hidden="true" />
+            </div>
           </div>
         </aside>
       </div>
+
+      {showCelebration && (
+        <CelebrationBurst title={page.title} onClose={() => setShowCelebration(false)} />
+      )}
 
       {showRainbowPicker && (
         <RainbowColourPicker
           initialHex={color}
           onSelect={(hex) => {
+            speakColourName('Custom colour selected');
             setColor(hex);
             if (tool === 'eraser' || tool === 'rainbow') setTool('bucket');
             setShowRainbowPicker(false);

@@ -8,6 +8,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Boogaloo';
+  src: url('/fonts/boogaloo.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   html, body, #root {
     height: 100%;
@@ -49,18 +57,6 @@
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes snugGradientFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
   }
 }
 
@@ -112,11 +108,6 @@
 
 .animate-snug-pop {
   animation: snugPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-snug-gradient {
-  background-size: 220% 220%;
-  animation: snugGradientFlow 4.5s ease infinite;
 }
 
 .animate-snug-float {
@@ -221,211 +212,6 @@
 
 .snug-dl-arrow-dropping {
   animation: snugDownloadArrowDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Cute individual tool animations */
-@keyframes snugToolPour {
-  0% { transform: rotate(0deg) scale(1); }
-  35% { transform: rotate(-28deg) scale(1.12) translateY(-1px); }
-  70% { transform: rotate(-18deg) scale(1.06); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-
-@keyframes snugToolScribble {
-  0% { transform: rotate(0deg) translate(0, 0); }
-  25% { transform: rotate(-16deg) translate(-2px, 1px); }
-  50% { transform: rotate(10deg) translate(2px, -1px); }
-  75% { transform: rotate(-12deg) translate(-1px, 1px); }
-  100% { transform: rotate(0deg) translate(0, 0); }
-}
-
-@keyframes snugToolSwoosh {
-  0% { transform: rotate(0deg) scale(1); }
-  35% { transform: rotate(-18deg) translateX(-2px) scale(1.1); }
-  70% { transform: rotate(16deg) translateX(2px) scale(1.08); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-
-@keyframes snugToolSparkle {
-  0% { transform: rotate(0deg) scale(1); }
-  40% { transform: rotate(180deg) scale(1.22); }
-  100% { transform: rotate(360deg) scale(1); }
-}
-
-@keyframes snugToolRub {
-  0% { transform: translateX(0) rotate(0deg); }
-  25% { transform: translateX(-3px) rotate(-10deg); }
-  50% { transform: translateX(3px) rotate(10deg); }
-  75% { transform: translateX(-2px) rotate(-6deg); }
-  100% { transform: translateX(0) rotate(0deg); }
-}
-
-.animate-tool-bucket { animation: snugToolPour 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.animate-tool-crayon { animation: snugToolScribble 0.5s ease-in-out both; }
-.animate-tool-marker { animation: snugToolScribble 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.animate-tool-brush  { animation: snugToolSwoosh 0.55s ease-in-out both; }
-.animate-tool-rainbow { animation: snugToolSparkle 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.animate-tool-eraser { animation: snugToolRub 0.48s ease-in-out both; }
-
-.group:hover .hover-tool-bucket  { transform: rotate(-22deg) scale(1.12); }
-.group:hover .hover-tool-crayon  { transform: rotate(-14deg) translateY(-2px) scale(1.1); }
-.group:hover .hover-tool-marker  { transform: rotate(14deg) translateY(-2px) scale(1.1); }
-.group:hover .hover-tool-brush   { transform: rotate(-16deg) scale(1.12); }
-.group:hover .hover-tool-rainbow { transform: rotate(25deg) scale(1.16); }
-.group:hover .hover-tool-eraser  { transform: translateX(-2px) rotate(-12deg) scale(1.1); }
-
-@keyframes snugBackHop {
-  0% { transform: translateX(0) scale(1); }
-  35% { transform: translateX(-5px) scale(0.92); }
-  70% { transform: translateX(2px) scale(1.06); }
-  100% { transform: translateX(0) scale(1); }
-}
-
-.animate-snug-back {
-  animation: snugBackHop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* Rich interactive tool icon animations (hover & click ONLY — clean Lucide icons at rest) */
-.snug-paper-pad {
-  transform-origin: 28px 35px;
-  transform: translateY(5px) scale(0.84);
-  opacity: 0;
-  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.12));
-  transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.group:hover .snug-paper-pad,
-.snug-tool-playing .snug-paper-pad {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-/* Paint bucket spill on the floor */
-.snug-bucket-body {
-  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.snug-bucket-stream {
-  stroke-dasharray: 28;
-  stroke-dashoffset: 28;
-  opacity: 0;
-  transition: stroke-dashoffset 0.35s ease, opacity 0.18s ease;
-}
-.snug-bucket-puddle {
-  transform-origin: 22px 49px;
-  transform: scaleX(0.12) scaleY(0.25);
-  opacity: 0;
-  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s, opacity 0.18s ease 0.06s;
-}
-
-.group:hover .snug-bucket-body,
-.snug-tool-playing .snug-bucket-body {
-  transform: rotate(-28deg) translate(-2px, -3px) scale(1.06);
-}
-.group:hover .snug-bucket-stream,
-.snug-tool-playing .snug-bucket-stream {
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-.group:hover .snug-bucket-puddle,
-.snug-tool-playing .snug-bucket-puddle {
-  transform: scaleX(1) scaleY(1);
-  opacity: 1;
-}
-
-/* Scribble line drawing itself on the big paper (pencil, highlighter, brush) */
-.snug-scribble-line {
-  stroke-dasharray: 64;
-  stroke-dashoffset: 64;
-  opacity: 0;
-  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, opacity 0.15s ease;
-}
-.group:hover .snug-scribble-line,
-.snug-tool-playing .snug-scribble-line {
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-
-.snug-pencil-body,
-.snug-marker-body,
-.snug-brush-body {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes snugGlideAcross {
-  0% { transform: translate(-5px, -3px) rotate(-10deg); }
-  50% { transform: translate(3px, -6px) rotate(8deg); }
-  100% { transform: translate(6px, -4px) rotate(-4deg); }
-}
-
-.group:hover .snug-pencil-body,
-.snug-tool-playing .snug-pencil-body,
-.group:hover .snug-marker-body,
-.snug-tool-playing .snug-marker-body,
-.group:hover .snug-brush-body,
-.snug-tool-playing .snug-brush-body {
-  animation: snugGlideAcross 0.58s ease-in-out both;
-}
-
-/* Eraser rubbing and erasing written line on the big paper (hidden until hover/click!) */
-@keyframes snugEraseAway {
-  0% {
-    opacity: 1;
-    stroke-dashoffset: 0;
-  }
-  25% {
-    opacity: 1;
-    stroke-dashoffset: 0;
-  }
-  100% {
-    opacity: 0.1;
-    stroke-dashoffset: 64;
-  }
-}
-
-.snug-erase-line {
-  stroke-dasharray: 64;
-  stroke-dashoffset: 0;
-  opacity: 0;
-}
-.group:hover .snug-erase-line,
-.snug-tool-playing .snug-erase-line {
-  animation: snugEraseAway 0.65s ease-in-out both;
-}
-
-@keyframes snugEraseRubAcross {
-  0% { transform: translate(-6px, -2px) rotate(-10deg); }
-  35% { transform: translate(4px, 0px) rotate(10deg); }
-  70% { transform: translate(-3px, -1px) rotate(-8deg); }
-  100% { transform: translate(6px, -1px) rotate(5deg); }
-}
-
-.snug-eraser-body {
-  transition: transform 0.3s ease;
-}
-.group:hover .snug-eraser-body,
-.snug-tool-playing .snug-eraser-body {
-  animation: snugEraseRubAcross 0.58s ease-in-out both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .snug-bucket-body,
-  .snug-bucket-stream,
-  .snug-bucket-puddle,
-  .snug-scribble-line,
-  .snug-erase-line,
-  .snug-pencil-body,
-  .snug-marker-body,
-  .snug-brush-body,
-  .snug-eraser-body,
-  .snug-loader-lockup,
-  .snug-swirl-svg,
-  .snug-arc,
-  .snug-paint-blob,
-  .snug-loading-char,
-  .snug-twinkle-star {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 
 /* SnugPaint Animated Swirl Loader */
@@ -545,22 +331,1051 @@
   animation: snugStarTwinkle 2.4s ease-in-out infinite;
 }
 
+/* Child-friendly 3D Back Button + speech-pill tooltip + click sparkles */
+.snug-back-btn {
+  position: relative;
+  border: 3px solid #ffffff;
+  background: #F97316;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 5px 0 #C2410C, 0 8px 16px rgba(249, 115, 22, 0.24);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, box-shadow 0.14s ease;
+}
+
+.snug-back-btn:hover {
+  background: #FB923C;
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 7px 0 #C2410C, 0 12px 20px rgba(249, 115, 22, 0.30);
+}
+
+.snug-back-btn:focus-visible {
+  outline: 3px solid #2563EB;
+  outline-offset: 3px;
+}
+
+.snug-back-btn:active {
+  transform: translateY(3px) scale(0.94);
+  box-shadow: 0 1px 0 #C2410C, 0 3px 6px rgba(249, 115, 22, 0.20);
+}
+
+@keyframes snugArrowNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-4px); }
+}
+
+.snug-back-btn:hover .snug-back-arrow {
+  animation: snugArrowNudge 0.65s ease-in-out infinite;
+}
+
+.snug-hover-star {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0) rotate(-20deg);
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.snug-hover-star.s1 { top: -7px; right: -7px; }
+.snug-hover-star.s2 { bottom: -5px; left: -8px; }
+
+.snug-back-wrap:hover .snug-hover-star {
+  opacity: 1;
+  transform: scale(1) rotate(12deg);
+}
+
+.snug-back-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px) scale(0.82);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: #2563EB;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 4px 13px;
+  border-radius: 9999px;
+  box-shadow: 0 4px 0 #1D4ED8;
+  white-space: nowrap;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.snug-back-tooltip::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: #2563EB;
+  border-radius: 2px;
+}
+
+.snug-back-wrap:hover .snug-back-tooltip,
+.snug-back-btn:focus-visible + .snug-back-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+@keyframes snugPopSparkle {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(65deg); }
+}
+
+.snug-click-sparkle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 60;
+  animation: snugPopSparkle 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Child-friendly 3D Undo (Cobalt Blue) & Redo (Grass Green) buttons */
+.snug-hist-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 3px solid #ffffff;
+  color: #ffffff;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, box-shadow 0.15s ease, opacity 0.18s ease;
+}
+
+.snug-hist-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.snug-btn-undo {
+  background: #2563EB;
+  box-shadow: 0 5px 0 #1D4ED8, 0 8px 16px rgba(37, 99, 235, 0.22);
+}
+.snug-btn-undo:not(:disabled):hover {
+  background: #3B82F6;
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 7px 0 #1D4ED8, 0 12px 20px rgba(37, 99, 235, 0.28);
+}
+.snug-btn-undo:not(:disabled):active {
+  transform: translateY(3px) scale(0.95);
+  box-shadow: 0 1px 0 #1D4ED8, 0 3px 6px rgba(37, 99, 235, 0.18);
+}
+
+.snug-btn-redo {
+  background: #16A34A;
+  box-shadow: 0 5px 0 #15803D, 0 8px 16px rgba(22, 163, 74, 0.22);
+}
+.snug-btn-redo:not(:disabled):hover {
+  background: #22C55E;
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 7px 0 #15803D, 0 12px 20px rgba(22, 163, 74, 0.28);
+}
+.snug-btn-redo:not(:disabled):active {
+  transform: translateY(3px) scale(0.95);
+  box-shadow: 0 1px 0 #15803D, 0 3px 6px rgba(22, 163, 74, 0.18);
+}
+
+.snug-hist-icon {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.snug-btn-undo:not(:disabled):hover .snug-hist-icon {
+  transform: rotate(-24deg) scale(1.08);
+}
+.snug-btn-redo:not(:disabled):hover .snug-hist-icon {
+  transform: rotate(24deg) scale(1.08);
+}
+
+@keyframes snugSpinUndo {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(-190deg) scale(1.15); }
+  100% { transform: rotate(-360deg) scale(1); }
+}
+@keyframes snugSpinRedo {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(190deg) scale(1.15); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+.snug-btn-undo.is-spinning .snug-hist-icon {
+  animation: snugSpinUndo 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.snug-btn-redo.is-spinning .snug-hist-icon {
+  animation: snugSpinRedo 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.snug-help-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px) scale(0.84);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: #1E293B;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.snug-help-tooltip::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: #1E293B;
+  border-radius: 2px;
+}
+.snug-back-wrap:hover .snug-help-tooltip,
+.snug-hist-btn:focus-visible + .snug-help-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* Per-tool child-friendly 3D buttons, natural hover & click animations, tooltips & particles */
+.snug-tool-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.snug-tool-bucket  { --tool-color: #EA580C; --tool-bg: #F97316; --tool-lip: #C2410C; --tool-tint: #FFF7ED; }
+.snug-tool-pencil  { --tool-color: #CA8A04; --tool-bg: #EAB308; --tool-lip: #A16207; --tool-tint: #FEFCE8; }
+.snug-tool-marker  { --tool-color: #2563EB; --tool-bg: #2563EB; --tool-lip: #1D4ED8; --tool-tint: #EFF6FF; }
+.snug-tool-brush   { --tool-color: #16A34A; --tool-bg: #16A34A; --tool-lip: #15803D; --tool-tint: #F0FDF4; }
+.snug-tool-sparkle { --tool-color: #0284C7; --tool-bg: #0EA5E9; --tool-lip: #0369A1; --tool-tint: #F0F9FF; }
+.snug-tool-glitter { --tool-color: #DB2777; --tool-bg: #EC4899; --tool-lip: #BE185D; --tool-tint: #FDF2F8; }
+.snug-tool-sticker { --tool-color: #9333EA; --tool-bg: #A855F7; --tool-lip: #7E22CE; --tool-tint: #FAF5FF; }
+.snug-tool-eraser  { --tool-color: #E11D48; --tool-bg: #F43F5E; --tool-lip: #BE123C; --tool-tint: #FFF1F2; }
+
+.snug-tool-btn {
+  position: relative;
+  border: 2.5px solid #ffffff;
+  background: var(--tool-tint, #F4F9FF);
+  color: var(--tool-color, #334155);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 3px 0 rgba(148, 163, 184, 0.24);
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.16s ease;
+}
+
+.snug-tool-btn:hover {
+  transform: translateY(-2px) scale(1.07);
+  box-shadow: 0 5px 0 rgba(100, 116, 139, 0.24);
+}
+
+.snug-tool-btn.is-active {
+  background: var(--tool-bg);
+  color: #FFFFFF;
+  box-shadow: 0 5px 0 var(--tool-lip), 0 8px 16px rgba(15, 23, 42, 0.14);
+}
+
+.snug-tool-btn.is-active:hover {
+  transform: translateY(-3px) scale(1.07);
+  box-shadow: 0 7px 0 var(--tool-lip), 0 12px 20px rgba(15, 23, 42, 0.18);
+}
+
+.snug-tool-btn:active {
+  transform: translateY(3px) scale(0.93);
+  box-shadow: 0 1px 0 var(--tool-lip);
+}
+
+.snug-tool-btn svg {
+  width: 24px;
+  height: 24px;
+  transform-origin: center;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (min-width: 640px) {
+  .snug-tool-btn svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* 1. Fill Bucket hover */
+.snug-tool-bucket:hover svg { animation: snugBucketTilt 0.9s ease-in-out infinite; }
+.snug-tool-bucket:hover .bucket-drop { animation: snugBucketDropFall 0.9s ease-in infinite; }
+@keyframes snugBucketTilt {
+  0%, 100% { transform: rotate(0deg); }
+  45%, 65% { transform: rotate(18deg) translate(1px, 1px); }
+}
+@keyframes snugBucketDropFall {
+  0% { transform: translateY(-2px) scale(0.75); opacity: 0.4; }
+  35% { transform: translateY(0px) scale(1.05); opacity: 1; }
+  85% { transform: translateY(6px) scale(0.9); opacity: 0.9; }
+  100% { transform: translateY(8px) scale(0.6); opacity: 0; }
+}
+
+/* 2-4. Pencil, Marker, Brush trails & hover */
+.pencil-trail,
+.marker-trail,
+.brush-trail {
+  opacity: 0;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+.snug-tool-pencil:hover .pencil-body { transform-origin: 4px 20px; animation: snugPencilSketch 0.55s ease-in-out infinite; }
+.snug-tool-pencil:hover .pencil-trail { opacity: 0.9; animation: snugDrawTrail 0.9s ease-out infinite; }
+@keyframes snugPencilSketch {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(2px, -1px) rotate(8deg); }
+  50% { transform: translate(4px, 1px) rotate(-5deg); }
+  75% { transform: translate(2px, -1px) rotate(6deg); }
+}
+
+.snug-tool-marker:hover .marker-body { transform-origin: 6px 18px; animation: snugMarkerGlide 0.85s ease-in-out infinite; }
+.snug-tool-marker:hover .marker-trail { opacity: 0.85; animation: snugDrawTrail 0.85s ease-in-out infinite; }
+@keyframes snugMarkerGlide {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(5px, -1px) rotate(6deg); }
+}
+
+.snug-tool-brush:hover .brush-body { transform-origin: 18px 5px; animation: snugBrushSwish 0.85s ease-in-out infinite; }
+.snug-tool-brush:hover .brush-trail { opacity: 0.85; animation: snugDrawTrail 0.85s ease-in-out infinite; }
+@keyframes snugBrushSwish {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-14deg) translate(-1px, 1px); }
+  75% { transform: rotate(10deg) translate(1px, 0); }
+}
+
+@keyframes snugDrawTrail {
+  0% { stroke-dashoffset: 24; opacity: 0.2; }
+  65% { stroke-dashoffset: 0; opacity: 0.95; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+/* 5. Sparkles hover */
+.snug-tool-sparkle:hover .sparkle-main { transform-origin: 12px 12px; animation: snugSparkleTwinkle 0.9s ease-in-out infinite; }
+.snug-tool-sparkle:hover .sparkle-sub-1 { transform-origin: 5px 5px; animation: snugMiniTwinkle 0.7s ease-in-out infinite; }
+.snug-tool-sparkle:hover .sparkle-sub-2 { transform-origin: 19px 19px; animation: snugMiniTwinkle 0.7s ease-in-out 0.35s infinite; }
+@keyframes snugSparkleTwinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.16) rotate(14deg); }
+}
+@keyframes snugMiniTwinkle {
+  0%, 100% { transform: scale(0.75); opacity: 0.55; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+/* 6. Eraser hover */
+.snug-tool-eraser:hover .eraser-body { transform-origin: 12px 14px; animation: snugEraserRub 0.48s ease-in-out infinite; }
+.snug-tool-eraser:hover .eraser-line { animation: snugLineFade 0.96s ease-in-out infinite; }
+@keyframes snugEraserRub {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-3px) rotate(-7deg); }
+  75% { transform: translateX(3px) rotate(7deg); }
+}
+@keyframes snugLineFade {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.25; }
+}
+
+/* Tool-specific click animations */
+.snug-tool-bucket.anim-click svg { animation: snugBucketPour 0.52s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snug-tool-pencil.anim-click .pencil-body { transform-origin: 4px 20px; animation: snugPencilTap 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snug-tool-marker.anim-click .marker-body { transform-origin: 6px 18px; animation: snugMarkerStroke 0.44s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snug-tool-brush.anim-click .brush-body { transform-origin: 18px 5px; animation: snugBrushSweep 0.48s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snug-tool-sparkle.anim-click .sparkle-main { transform-origin: 12px 12px; animation: snugSparkleSpin 0.52s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snug-tool-eraser.anim-click .eraser-body { transform-origin: 12px 14px; animation: snugEraserWipe 0.44s ease-in-out; }
+
+@keyframes snugBucketPour {
+  0% { transform: rotate(0deg); }
+  45% { transform: rotate(34deg) translate(2px, 2px) scale(1.08); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes snugPencilTap {
+  0% { transform: translate(0, 0); }
+  35% { transform: translate(4px, 1px) rotate(12deg); }
+  70% { transform: translate(-2px, -1px) rotate(-6deg); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes snugMarkerStroke {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(6px) rotate(10deg); }
+  70% { transform: translateX(-2px) rotate(-4deg); }
+  100% { transform: translateX(0); }
+}
+@keyframes snugBrushSweep {
+  0% { transform: rotate(0deg); }
+  35% { transform: rotate(-22deg) scale(1.08); }
+  70% { transform: rotate(16deg) scale(1.04); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes snugSparkleSpin {
+  0% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.26) rotate(90deg); }
+  100% { transform: scale(1) rotate(180deg); }
+}
+@keyframes snugEraserWipe {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-10deg); }
+  75% { transform: translateX(6px) rotate(10deg); }
+}
+
+/* Friendly coloured tooltip pill to the right of the left sidebar */
+.snug-tool-tip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-6px) scale(0.85);
+  opacity: 0;
+  pointer-events: none;
+  background: var(--tool-bg, #1E293B);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
+  white-space: nowrap;
+  z-index: 30;
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.snug-tool-tip::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: var(--tool-bg, #1E293B);
+  border-radius: 2px;
+}
+.snug-tool-wrap:hover .snug-tool-tip,
+.snug-tool-btn:focus-visible + .snug-tool-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) scale(1);
+}
+
+/* Click particles */
+.snug-fx-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 60;
+  animation: snugParticleBurst 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.snug-fx-particle.is-falling {
+  animation: snugParticleFall 0.68s cubic-bezier(0.45, 0, 0.85, 0.5) forwards;
+}
+@keyframes snugParticleBurst {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.45) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.1) rotate(55deg); }
+}
+@keyframes snugParticleFall {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.65); }
+  35% { opacity: 1; transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.3)) scale(1.05); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.8); }
+}
+
+/* Natural child-friendly Sky Blue 3D Refresh Pill Button */
+.snug-refresh-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #FFFFFF;
+  border-radius: 9999px;
+  background: #0EA5E9;
+  color: #FFFFFF;
+  font-family: 'Boogaloo', 'Fredoka', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 5px 0 #0284C7, 0 10px 18px rgba(14, 165, 233, 0.24);
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease,
+    box-shadow 0.15s ease;
+}
+
+.snug-refresh-btn:hover {
+  background: #38BDF8;
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 8px 0 #0284C7, 0 14px 22px rgba(14, 165, 233, 0.30);
+}
+
+.snug-refresh-btn:active,
+.snug-refresh-btn.is-pressed {
+  transform: translateY(4px) scale(0.95);
+  box-shadow: 0 1px 0 #0284C7, 0 4px 8px rgba(14, 165, 233, 0.18);
+}
+
+.snug-refresh-btn:focus-visible {
+  outline: 3px solid #F97316;
+  outline-offset: 4px;
+}
+
+.snug-refresh-badge {
+  position: relative;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+}
+
+.snug-refresh-btn:hover .snug-refresh-badge {
+  background: rgba(255, 255, 255, 0.34);
+  transform: scale(1.06);
+}
+
+.snug-refresh-icon {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.snug-refresh-btn:hover .snug-refresh-icon {
+  animation: snugRefreshHoverSpin 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+@keyframes snugRefreshHoverSpin {
+  0%   { transform: rotate(0deg) scale(1); }
+  45%  { transform: rotate(195deg) scale(1.1); }
+  60%  { transform: rotate(180deg) scale(1.05); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.snug-refresh-btn.is-spinning .snug-refresh-icon {
+  animation: snugRefreshClickSpin 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+@keyframes snugRefreshClickSpin {
+  0%   { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(220deg) scale(1.22); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.snug-badge-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid #FFFFFF;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.snug-refresh-btn.is-spinning .snug-badge-ripple {
+  animation: snugRippleOut 0.55s ease-out forwards;
+}
+
+@keyframes snugRippleOut {
+  0%   { transform: scale(0.9); opacity: 0.9; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+
+/* Glitter wand hover & click */
+.snug-tool-glitter:hover .glitter-dot { transform-origin: 15px 9px; animation: snugSparkleTwinkle 0.8s ease-in-out infinite; }
+.snug-tool-glitter.anim-click svg { animation: snugStickerPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* 6. Sticker hover & click */
+.snug-tool-sticker:hover .sticker-star { transform-origin: 10.5px 14px; animation: snugSparkleTwinkle 0.85s ease-in-out infinite; }
+.snug-tool-sticker.anim-click svg { animation: snugStickerPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes snugStickerPop {
+  0% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(1.22) rotate(-12deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* Celebration confetti & interactive floating stars */
+@keyframes snugConfettiFall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(108vh) rotate(520deg); opacity: 0; }
+}
+.snug-confetti-piece {
+  position: absolute;
+  top: -16px;
+  width: 11px;
+  height: 16px;
+  border-radius: 3px;
+  animation: snugConfettiFall 3s linear infinite;
+}
+
+@keyframes snugStarRise {
+  0% { transform: translateY(105vh) rotate(-12deg) scale(0.9); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-18vh) rotate(18deg) scale(1.06); opacity: 0; }
+}
+.snug-float-star {
+  position: absolute;
+  top: 0;
+  animation: snugStarRise 5.5s ease-in-out infinite;
+  transition: transform 0.14s ease;
+}
+
+/* Sky Blue 3D My Art Gallery Shelf & Animated Flanking Arrows */
+.snug-myart-card {
+  position: relative;
+  background: #EAF6FF;
+  border: 3px solid #FFFFFF;
+  border-radius: 28px;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.10), 0 4px 0 #DCEBFA;
+  overflow: hidden;
+}
+
+.snug-myart-title {
+  font-family: 'Boogaloo', 'Fredoka', sans-serif;
+  font-size: 30px;
+  font-weight: 400;
+  color: #1E293B;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.snug-myart-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  background: #F97316;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 0 #C2410C;
+}
+
+.snug-art-arrow-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 6;
+}
+
+.snug-art-nav {
+  position: relative;
+  border: 3px solid #FFFFFF;
+  border-radius: 18px;
+  background: #2563EB;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 5px 0 #1D4ED8, 0 8px 16px rgba(37, 99, 235, 0.22);
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.16s ease,
+    box-shadow 0.14s ease,
+    opacity 0.2s ease;
+}
+
+.snug-art-nav:hover:not(:disabled) {
+  background: #3B82F6;
+  transform: translateY(-3px) scale(1.08);
+  box-shadow: 0 8px 0 #1D4ED8, 0 12px 20px rgba(37, 99, 235, 0.28);
+}
+
+.snug-art-nav.is-left:hover:not(:disabled) svg { animation: snugArtNudgeLeft 0.65s ease-in-out infinite; }
+.snug-art-nav.is-right:hover:not(:disabled) svg { animation: snugArtNudgeRight 0.65s ease-in-out infinite; }
+
+@keyframes snugArtNudgeLeft {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-5px); }
+}
+@keyframes snugArtNudgeRight {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
+.snug-art-nav:active:not(:disabled),
+.snug-art-nav.is-pressed {
+  transform: translateY(4px) scale(0.92);
+  box-shadow: 0 1px 0 #1D4ED8, 0 4px 8px rgba(37, 99, 235, 0.16);
+}
+
+.snug-art-nav.is-left.is-sliding svg { animation: snugArtSlideLeft 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.snug-art-nav.is-right.is-sliding svg { animation: snugArtSlideRight 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+@keyframes snugArtSlideLeft {
+  0%   { transform: translateX(0) scale(1); }
+  45%  { transform: translateX(-8px) scale(1.2); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes snugArtSlideRight {
+  0%   { transform: translateX(0) scale(1); }
+  45%  { transform: translateX(8px) scale(1.2); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+.snug-art-nav:disabled {
+  opacity: 0.32;
+  cursor: default;
+  box-shadow: 0 3px 0 #1D4ED8;
+}
+
+.snug-art-arrow-wrap:hover .snug-art-nav:not(:disabled) ~ .snug-hover-star {
+  opacity: 1;
+  transform: scale(1) rotate(14deg);
+}
+
+.snug-art-card {
+  position: relative;
+  flex-shrink: 0;
+  background: #FFFFFF;
+  border: 3px solid #FFFFFF;
+  border-radius: 20px;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08), 0 3px 0 #DCEBFA;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s ease;
+}
+
+.snug-art-card:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 12px 22px rgba(37, 99, 235, 0.14), 0 5px 0 #CBD5E1;
+}
+
+.snug-art-card:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.snug-art-star-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: #FACC15;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 5px rgba(234, 179, 8, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.snug-art-card:hover .snug-art-star-badge {
+  transform: scale(1.16) rotate(14deg);
+}
+
+/* Tactile 3D Pill Category Search Bar */
+.snug-search-shell {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px 7px 8px;
+  background: #FFFFFF;
+  border: 3px solid #93C5FD;
+  border-radius: 9999px;
+  box-shadow: 0 5px 0 #BFDBFE, 0 10px 20px rgba(37, 99, 235, 0.08);
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.snug-search-shell:hover {
+  border-color: #38BDF8;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 #93C5FD, 0 14px 24px rgba(14, 165, 233, 0.12);
+}
+
+.snug-search-shell:focus-within {
+  border-color: #2563EB;
+  transform: translateY(-2px) scale(1.01);
+  box-shadow:
+    0 6px 0 #1D4ED8,
+    0 0 0 5px rgba(250, 204, 21, 0.42),
+    0 14px 26px rgba(37, 99, 235, 0.16);
+}
+
+.snug-search-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: #F97316;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 0 #C2410C;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease;
+}
+
+.snug-search-shell:hover .snug-search-badge,
+.snug-search-shell:focus-within .snug-search-badge {
+  background: #FB923C;
+  transform: scale(1.08) rotate(-10deg);
+}
+
+.snug-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: #1E293B;
+  letter-spacing: 0.01em;
+}
+
+.snug-search-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.snug-search-input::placeholder {
+  color: #64748B;
+  font-weight: 500;
+}
+
+.snug-search-clear {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 9999px;
+  background: #EFF6FF;
+  color: #2563EB;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease;
+}
+
+.snug-search-clear.is-visible {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.snug-search-clear:hover {
+  background: #FEE2E2;
+  color: #E11D48;
+  transform: scale(1.1);
+}
+
+/* Palette Colour Voice Toggle (4-colour SnugPaint ring, one-shot chime & animated red mute-slash) */
+.snug-cvoice-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.snug-cvoice-ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2.5px solid #38BDF8;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.snug-cvoice-btn:not(.is-muted).is-toggled ~ .snug-cvoice-ring {
+  animation: snugVoiceChimeRing 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes snugVoiceChimeRing {
+  0%   { transform: scale(0.9); opacity: 0.85; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+.snug-cvoice-btn {
+  position: relative;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background:
+    linear-gradient(#EAF6FF, #EAF6FF) padding-box,
+    conic-gradient(#F97316 0deg 90deg, #FACC15 90deg 180deg, #16A34A 180deg 270deg, #2563EB 270deg 360deg) border-box;
+  color: #2563EB;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 3px 0 #93C5FD, 0 6px 12px rgba(37, 99, 235, 0.16);
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.22s ease,
+    box-shadow 0.15s ease;
+}
+
+.snug-cvoice-btn:hover {
+  background:
+    linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+    conic-gradient(#F97316 0deg 90deg, #FACC15 90deg 180deg, #16A34A 180deg 270deg, #2563EB 270deg 360deg) border-box;
+  transform: translateY(-2px) scale(1.08);
+  box-shadow: 0 5px 0 #60A5FA, 0 10px 16px rgba(37, 99, 235, 0.22);
+}
+
+.snug-cvoice-btn.is-muted {
+  background:
+    linear-gradient(#F1F5F9, #F1F5F9) padding-box,
+    linear-gradient(#CBD5E1, #CBD5E1) border-box;
+  color: #64748B;
+  box-shadow: 0 3px 0 #CBD5E1, 0 6px 10px rgba(100, 116, 139, 0.14);
+}
+
+.snug-cvoice-btn.is-muted:hover {
+  background:
+    linear-gradient(#F8FAFC, #F8FAFC) padding-box,
+    linear-gradient(#94A3B8, #94A3B8) border-box;
+  transform: translateY(-2px) scale(1.08);
+  box-shadow: 0 5px 0 #94A3B8, 0 10px 14px rgba(100, 116, 139, 0.2);
+}
+
+.snug-cvoice-btn:active,
+.snug-cvoice-btn.is-pressed {
+  transform: translateY(2px) scale(0.92) !important;
+  box-shadow: 0 1px 0 #93C5FD !important;
+}
+
+.snug-cvoice-btn.is-muted:active,
+.snug-cvoice-btn.is-muted.is-pressed {
+  box-shadow: 0 1px 0 #CBD5E1 !important;
+}
+
+.snug-cvoice-btn:not(.is-muted) .cvoice-speaker { color: #2563EB; }
+.snug-cvoice-btn:not(.is-muted) .cvoice-wave-1 {
+  stroke: #F97316;
+  transform-origin: 14px 12px;
+  opacity: 0.95;
+}
+.snug-cvoice-btn:not(.is-muted) .cvoice-wave-2 {
+  stroke: #16A34A;
+  transform-origin: 14px 12px;
+  opacity: 0.95;
+}
+
+.snug-cvoice-btn:not(.is-muted):hover .cvoice-wave-1 { animation: snugWaveChime 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
+.snug-cvoice-btn:not(.is-muted):hover .cvoice-wave-2 { animation: snugWaveChime 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s 1; }
+.snug-cvoice-btn:not(.is-muted).is-toggled .cvoice-wave-1 { animation: snugWaveChime 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) 0.04s 1; }
+.snug-cvoice-btn:not(.is-muted).is-toggled .cvoice-wave-2 { animation: snugWaveChime 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s 1; }
+
+@keyframes snugWaveChime {
+  0%   { opacity: 0.35; transform: translateX(-1px) scale(0.86); }
+  55%  { opacity: 1; transform: translateX(2px) scale(1.12); }
+  100% { opacity: 0.95; transform: translateX(0) scale(1); }
+}
+
+.cvoice-mute-slash {
+  stroke: #EF4444;
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  opacity: 0;
+  transition: stroke-dashoffset 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
+}
+
+.snug-cvoice-btn.is-muted .cvoice-wave-1,
+.snug-cvoice-btn.is-muted .cvoice-wave-2 {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+.snug-cvoice-btn.is-muted .cvoice-mute-slash {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.snug-cvoice-btn.is-muted:hover .cvoice-icon { animation: snugMuteWobble 0.55s ease-in-out infinite; }
+.snug-cvoice-btn.is-muted.is-toggled .cvoice-icon { animation: snugMuteShake 0.42s ease-in-out; }
+.snug-cvoice-btn:not(.is-muted).is-toggled .cvoice-icon { animation: snugUnmutePop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+@keyframes snugMuteWobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-9deg); }
+  75% { transform: rotate(9deg); }
+}
+
+@keyframes snugMuteShake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-4px) rotate(-10deg); }
+  55% { transform: translateX(4px) rotate(10deg); }
+  80% { transform: translateX(-2px) rotate(-4deg); }
+}
+
+@keyframes snugUnmutePop {
+  0%   { transform: scale(0.8) rotate(-12deg); }
+  55%  { transform: scale(1.22) rotate(8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.snug-cvoice-wrap:hover .snug-hover-star {
+  opacity: 1;
+  transform: scale(1) rotate(14deg);
+}
+
+/* High-contrast accessible keyboard / switch focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #2563EB;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-snug-pop,
-  .animate-snug-gradient,
   .animate-snug-float,
   .animate-snug-print,
   .animate-snug-trash,
   .animate-snug-download,
   .snug-paper-rolling,
   .snug-dl-arrow-dropping,
-  .animate-tool-bucket,
-  .animate-tool-crayon,
-  .animate-tool-marker,
-  .animate-tool-brush,
-  .animate-tool-rainbow,
-  .animate-tool-eraser {
-    animation: none;
+  .snug-loader-lockup,
+  .snug-swirl-svg,
+  .snug-arc,
+  .snug-paint-blob,
+  .snug-loading-char,
+  .snug-twinkle-star,
+  .snug-refresh-icon,
+  .snug-badge-ripple {
+    animation: none !important;
   }
   .snug-paper-sheet,
   .snug-trash-lid,

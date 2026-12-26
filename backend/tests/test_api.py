@@ -61,3 +61,31 @@ def test_health_books_pages_and_no_public_admin():
     # Assetlinks endpoint ready for Android TWA
     al = client.get("/.well-known/assetlinks.json")
     assert al.status_code == 200
+
+
+def test_ai_scraper_honeypot_and_seo_bot_access():
+    client = TestClient(app)
+
+    # Legitimate Googlebot gets real SEO access (never diverted to decoy)
+    g = client.get("/api/books", headers={"User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"})
+    assert g.status_code == 200
+    assert "geometric-shapes-demo" not in g.text
+
+    # AI training crawler (GPTBot) gets diverted to harmless decoy JSON
+    gpt = client.get("/api/books", headers={"User-Agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2"})
+    assert gpt.status_code == 200
+    assert gpt.json()["books"][0]["id"] == "geometric-shapes-demo"
+
+    # Honeypot trap flags external IP and diverts subsequent requests to decoy
+    trap_headers = {"CF-Connecting-IP": "203.0.113.99", "User-Agent": "Mozilla/5.0 Chrome/120"}
+    hp = client.get("/api/v1/export-all", headers=trap_headers)
+    assert hp.status_code == 200
+    assert hp.json()["books"][0]["id"] == "geometric-shapes-demo"
+
+    after = client.get("/api/books", headers=trap_headers)
+    assert after.status_code == 200
+    assert after.json()["books"][0]["id"] == "geometric-shapes-demo"
+
+    # External hotlink to assets is blocked (403)
+    hl = client.get("/api/assets/fake.png", headers={"Referer": "https://evil-copycat.example/steal"})
+    assert hl.status_code == 403

@@ -2,8 +2,8 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.25` (GitHub Release `v0.0.25` with self-hosted Fredoka rounded font + unified sky-to-cobalt & 4-colour rainbow ribbon kid-friendly design across all 5 popups + signed `SnugPaint-0.0.25.apk` & `.aab`)  
-**Last Updated:** 2026-12-25
+**Current Version:** `0.0.26` (GitHub Release `v0.0.26` — 14 categories / 249 unique drawings, Sky Blue 3D workspace & per-tool animated icons, Kid Stickers & Glitter brush, "My Art" gallery shelf, "I'm Done!" Celebration Burst, Safari Web Audio unlock + soft British English spoken colour names, 4-colour ring Colour Voice toggle, tactile 3D Back/Undo/Redo/Refresh/Search UI, unified category + picture search, AI-scraper decoy honeypot, `systemd` supervision + 7-day logrotate, signed `SnugPaint-0.0.26.apk` & `.aab`)  
+**Last Updated:** 2026-12-26
 
 ## Locked Identity (NEVER Change in Future Updates)
 - **App & APK Display Name:** `SnugPaint`

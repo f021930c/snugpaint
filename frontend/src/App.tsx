@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Book, PageItem, SyncState } from './types';
-import { getLocalCatalog, getSavedDrawingIds, requestPersistentStorage } from './storage/db';
+import type { Book, PageItem, SavedArtItem, SyncState } from './types';
+import { getLocalCatalog, getSavedDrawingIds, getSavedDrawingsMeta, requestPersistentStorage } from './storage/db';
 import { ensurePageCached, syncBookPages, syncBooks } from './storage/sync';
 import { HomeView } from './components/HomeView';
 import { ColouringWorkspace } from './components/ColouringWorkspace';
@@ -40,10 +40,12 @@ function updateSeoHead(title: string, description: string, canonicalPath: string
 
 export function App() {
   const [books, setBooks] = useState<Book[]>([]);
+  const [allLocalPages, setAllLocalPages] = useState<PageItem[]>([]);
   const [activeBook, setActiveBook] = useState<Book | null>(null);
   const [bookPages, setBookPages] = useState<PageItem[]>([]);
   const [loadingPages, setLoadingPages] = useState(false);
   const [savedDrawingIds, setSavedDrawingIds] = useState<Set<string>>(new Set());
+  const [savedArtItems, setSavedArtItems] = useState<SavedArtItem[]>([]);
   const [progressVersion, setProgressVersion] = useState(0);
   const [activePage, setActivePage] = useState<PageItem | null>(null);
   const [syncState, setSyncState] = useState<SyncState>('idle');
@@ -235,6 +237,7 @@ export function App() {
   );
 
   const handleSelectPage = useCallback((page: PageItem) => {
+    openedFromMyArtRef.current = false;
     void ensurePageCached(page);
     window.history.pushState(
       null,
@@ -244,7 +247,31 @@ export function App() {
     setActivePage(page);
   }, []);
 
+  const handleSelectFromHomePage = useCallback(
+    (page: PageItem) => {
+      openedFromMyArtRef.current = true;
+      const foundBook = books.find((b) => b.id === page.bookId) || null;
+      setActiveBook(foundBook);
+      void ensurePageCached(page);
+      window.history.pushState(
+        null,
+        '',
+        `/category/${encodeURIComponent(page.bookId)}/${encodeURIComponent(page.id)}`,
+      );
+      setActivePage(page);
+    },
+    [books],
+  );
+
   const handleBackFromWorkspace = useCallback(() => {
+    if (openedFromMyArtRef.current) {
+      openedFromMyArtRef.current = false;
+      setActiveBook(null);
+      setBookPages([]);
+      window.history.pushState(null, '', '/');
+      setActivePage(null);
+      return;
+    }
     if (activeBook) {
       window.history.pushState(null, '', `/category/${encodeURIComponent(activeBook.id)}`);
     } else {
@@ -253,10 +280,61 @@ export function App() {
     setActivePage(null);
   }, [activeBook]);
 
+  // Build the "My Art" Gallery list (newest coloured drawings first)
+  useEffect(() => {
+    let active = true;
+    Promise.all([getSavedDrawingsMeta(), getLocalCatalog()])
+      .then(([savedMeta, local]) => {
+        if (!active) return;
+        setAllLocalPages(local.pages);
+        const pageMap = new Map(local.pages.map((p) => [p.id, p]));
+        const bookMap = new Map(
+          (books.length > 0 ? books : local.books).map((b) => [b.id, b]),
+        );
+        const items: SavedArtItem[] = [];
+        for (const rec of savedMeta) {
+          const pg = pageMap.get(rec.pageId);
+          if (!pg) continue;
+          const bk = bookMap.get(pg.bookId);
+          if (!bk) continue;
+          items.push({ page: pg, book: bk, updatedAt: rec.updatedAt });
+        }
+        setSavedArtItems(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [books, savedDrawingIds, progressVersion]);
+
+  const openedFromMyArtRef = useRef(false);
+
+  const handleSelectSavedArt = useCallback((item: SavedArtItem) => {
+    openedFromMyArtRef.current = true;
+    setActiveBook(item.book);
+    void ensurePageCached(item.page);
+    window.history.pushState(
+      null,
+      '',
+      `/category/${encodeURIComponent(item.book.id)}/${encodeURIComponent(item.page.id)}`,
+    );
+    setActivePage(item.page);
+  }, []);
+
   const handleProgressSaved = useCallback((pageId: string) => {
     setSavedDrawingIds((prev) => {
       const next = new Set(prev);
       next.add(pageId);
+      return next;
+    });
+    setProgressVersion((v) => v + 1);
+  }, []);
+
+  const handleProgressDeleted = useCallback((pageId: string) => {
+    setSavedDrawingIds((prev) => {
+      if (!prev.has(pageId)) return prev;
+      const next = new Set(prev);
+      next.delete(pageId);
       return next;
     });
     setProgressVersion((v) => v + 1);
@@ -274,6 +352,7 @@ export function App() {
           page={activePage}
           onBack={handleBackFromWorkspace}
           onProgressSaved={handleProgressSaved}
+          onProgressDeleted={handleProgressDeleted}
         />
         {showCookieConsent && (
           <CookieConsentModal
@@ -298,10 +377,12 @@ export function App() {
     <>
       <HomeView
         books={books}
+        allLocalPages={allLocalPages}
         activeBook={activeBook}
         bookPages={bookPages}
         loadingPages={loadingPages}
         savedDrawingIds={savedDrawingIds}
+        savedArtItems={savedArtItems}
         progressVersion={progressVersion}
         syncState={syncState}
         newCount={newCount}
@@ -309,6 +390,8 @@ export function App() {
         onDismissSyncNotice={() => setSyncNotice(null)}
         onSelectBook={(b) => void handleSelectBook(b)}
         onSelectPage={handleSelectPage}
+        onSelectSearchPage={handleSelectFromHomePage}
+        onSelectSavedArt={handleSelectSavedArt}
         onManualSync={() => void runBookSync(true)}
         onOpenLegal={() => {
           setLegalInitialTab('privacy');

@@ -1,7 +1,7 @@
 # Architecture & Tech Stack
 
 **Status:** `CONFIRMED` (Production architecture live on `https://colouring.faleiro.uk` + signed Android APK/AAB)  
-**Last Updated:** 2026-12-25
+**Last Updated:** 2026-12-26
 
 ## 1. Frontend: Lightweight Offline-First PWA (`frontend/`)
 - **Framework:** React + TypeScript + Vite (`~71 kB` gzipped JS, `~9 kB` gzipped CSS).
@@ -26,8 +26,13 @@
   - `GET /api/health`, `GET /api/version` (`no-store`), `GET /api/books`, `GET /api/books/{book_id}/pages`, `GET /api/catalog`.
   - `GET /api/assets/{filename}` (`Cache-Control: public, max-age=31536000, immutable`).
   - `GET /download/snugpaint.apk`, `GET /.well-known/assetlinks.json`, dynamic `GET /sitemap.xml`.
+- **Anti-Scraping, AI-Crawler Honeypot & Hardening (`backend/app/security.py`):**
+  - `robots.txt` + `X-Robots-Tag: noai, noimageai` explicitly block AI training crawlers (`GPTBot`, `CCBot`, `ClaudeBot`, `Google-Extended`, `Bytespider`, `PerplexityBot`, `Meta-ExternalAgent`, etc.) and site rippers (`HTTrack`, `Scrapy`, `Wget`) while allowing `Googlebot`, `Googlebot-Image`, `Bingbot`, and `DuckDuckBot` for SEO.
+  - Server middleware diverts blocked AI crawlers, site rippers, bulk `/api/catalog` probes, and IPs that trip hidden honeypot endpoints (`/api/v1/export-all`, `/api/internal/catalog-dump`, `/backup/source.zip`, `/wp-admin`, `/.env`) into harmless fictional decoy responses (`/honey/*`) for 24 hours, logging all events to `/var/log/snugpaint/security.log`.
+  - Per-IP sliding-window rate limiting on `/api/*` and `/api/assets/*`, strict external-Referer hotlink blocking (`403`), zero production source maps (`sourcemap: false`, `console`/`debugger` stripped), and right-click/drag-save deterrence on blank artwork thumbnails and canvas.
+- **Process Supervision & Log Retention:** Managed permanently by Linux `systemd` (`/etc/systemd/system/snugpaint.service`, `Restart=always`, `RestartSec=2`, `StartLimitIntervalSec=0`, enabled at boot). Logs write to `/var/log/snugpaint/server.log`, `/var/log/snugpaint/error.log`, and `/var/log/snugpaint/illustrations.log` (per-batch & per-new-drawing SEO import log), rotated daily (or at `10 MB`) with **7-day privacy-compliant retention** via `/etc/logrotate.d/snugpaint` (`compress`, `copytruncate`).
 - **Content Pipeline (Server-Side Only, Zero Public Admin):**
-  - `import_curated.py`: processes `/root/data/curated/<category>/*` via `app/processor.py` (adaptive black-on-transparent line-art normalization + WebP thumbs + SHA-256), enforcing **global SHA-256 & slug uniqueness** across all 8 categories.
+  - `import_curated.py`: processes `/root/data/curated/<category>/*` via `app/processor.py` (adaptive black-on-transparent line-art normalization + WebP thumbs + SHA-256), enforces **global SHA-256 & slug uniqueness** across all 14 categories, auto-generates per-page & per-category SEO (`seoTitle`, `seoDescription`, `seoKeywords`, `seoAlt`, `ImageObject` + `BreadcrumbList` JSON-LD, Open Graph, Twitter Cards, and dynamic `/sitemap.xml` entries), and logs every import & newly added page URL to `/var/log/snugpaint/illustrations.log`.
   - `generate_cf_flux.py`: free multi-account Cloudflare Workers AI (`@cf/black-forest-labs/flux-2-klein-4b`) batch generator.
   - `app/watcher.py`: background watchdog on `data/inbox/`.
 

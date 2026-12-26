@@ -125,6 +125,11 @@ export async function saveDrawingProgress(pageId: string, blob: Blob, previewBlo
   await db.put('drawings', { pageId, blob, previewBlob, updatedAt: Date.now() });
 }
 
+export async function deleteDrawingProgress(pageId: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('drawings', pageId);
+}
+
 export async function loadDrawingProgress(pageId: string): Promise<Blob | null> {
   const db = await getDB();
   const rec = await db.get('drawings', pageId);
@@ -141,4 +146,12 @@ export async function getSavedDrawingIds(): Promise<Set<string>> {
   const db = await getDB();
   const keys = await db.getAllKeys('drawings');
   return new Set(keys);
+}
+
+export async function getSavedDrawingsMeta(): Promise<Array<{ pageId: string; updatedAt: number }>> {
+  const db = await getDB();
+  const all = await db.getAll('drawings');
+  return all
+    .map((d) => ({ pageId: d.pageId, updatedAt: d.updatedAt || 0 }))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
