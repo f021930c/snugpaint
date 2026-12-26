@@ -61,6 +61,10 @@ export function scanlineFloodFill(
 
   const stack: number[] = [sx, sy];
   let filledAny = false;
+  let minX = sx;
+  let maxX = sx;
+  let minY = sy;
+  let maxY = sy;
 
   while (stack.length > 0) {
     const y = stack.pop()!;
@@ -71,6 +75,10 @@ export function scanlineFloodFill(
       x--;
     }
     x++;
+
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (x < minX) minX = x;
 
     let spanAbove = false;
     let spanBelow = false;
@@ -107,15 +115,19 @@ export function scanlineFloodFill(
 
       x++;
     }
+    if (x - 1 > maxX) maxX = x - 1;
   }
 
   if (!filledAny) return false;
 
-  // 1px edge dilation into adjacent outline pixels (sits underneath line-art overlay)
-  // to eliminate white anti-aliasing halos along curves.
-  for (let y = 1; y < height - 1; y++) {
+  // 1px edge dilation into adjacent outline pixels (bounded to filled region bbox for speed)
+  const yStart = Math.max(1, minY - 1);
+  const yEnd = Math.min(height - 2, maxY + 1);
+  const xStart = Math.max(1, minX - 1);
+  const xEnd = Math.min(width - 2, maxX + 1);
+  for (let y = yStart; y <= yEnd; y++) {
     const row = y * width;
-    for (let x = 1; x < width - 1; x++) {
+    for (let x = xStart; x <= xEnd; x++) {
       const idx = row + x;
       if (lineArtMask[idx] === 1 && (visited[idx - 1] || visited[idx + 1] || visited[idx - width] || visited[idx + width])) {
         const o = idx << 2;
@@ -131,7 +143,7 @@ export function scanlineFloodFill(
 }
 
 /**
- * Computes a binary region mask (1 = inside the enclosed line-art region containing startX, startY)
+ * Computes a binary region mask (non-zero = inside the enclosed line-art region containing startX, startY)
  * with 1px anti-alias dilation under black outlines so "Stay Inside the Lines" strokes never leave white halos.
  */
 export function computeRegionMask(
@@ -150,6 +162,10 @@ export function computeRegionMask(
 
   const region = new Uint8Array(width * height);
   const stack: number[] = [sx, sy];
+  let minX = sx;
+  let maxX = sx;
+  let minY = sy;
+  let maxY = sy;
 
   while (stack.length > 0) {
     const y = stack.pop()!;
@@ -160,6 +176,10 @@ export function computeRegionMask(
       x--;
     }
     x++;
+
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (x < minX) minX = x;
 
     let spanAbove = false;
     let spanBelow = false;
@@ -191,20 +211,29 @@ export function computeRegionMask(
       }
       x++;
     }
+    if (x - 1 > maxX) maxX = x - 1;
   }
 
-  // 1px dilation under anti-aliased outlines so edges are seamless
-  const dilated = new Uint8Array(region);
-  for (let y = 1; y < height - 1; y++) {
+  // In-place 1px dilation (value 2) bounded to region bbox — avoids second full-frame allocation
+  const yStart = Math.max(1, minY - 1);
+  const yEnd = Math.min(height - 2, maxY + 1);
+  const xStart = Math.max(1, minX - 1);
+  const xEnd = Math.min(width - 2, maxX + 1);
+  for (let y = yStart; y <= yEnd; y++) {
     const row = y * width;
-    for (let x = 1; x < width - 1; x++) {
+    for (let x = xStart; x <= xEnd; x++) {
       const idx = row + x;
       if (region[idx]) continue;
-      if (region[idx - 1] || region[idx + 1] || region[idx - width] || region[idx + width]) {
-        dilated[idx] = 1;
+      if (
+        region[idx - 1] === 1 ||
+        region[idx + 1] === 1 ||
+        region[idx - width] === 1 ||
+        region[idx + width] === 1
+      ) {
+        region[idx] = 2;
       }
     }
   }
 
-  return dilated;
+  return region;
 }

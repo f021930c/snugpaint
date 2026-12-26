@@ -120,44 +120,57 @@ let backgroundCachingActive = false;
 
 /**
  * Gently downloads & SHA-256 verifies all colouring pages in the background
- * (skipping anything already cached in IndexedDB) so every drawing works 100% offline automatically.
+ * (deferred slightly after boot so it never competes with initial LCP/FCP)
+ * using the real per-book `/api/books/:id/pages` endpoint.
  */
 export async function backgroundCacheAllDrawings(): Promise<void> {
   if (backgroundCachingActive) return;
   if (typeof navigator !== 'undefined' && !navigator.onLine) return;
   backgroundCachingActive = true;
   try {
-    const res = await fetch('/api/catalog', { cache: 'no-cache' });
-    if (!res.ok) return;
-    const data = (await res.json()) as { pages?: PageItem[] };
-    const allPages = (data.pages || []).filter((p) => !p.withdrawn);
-    const queue = [...allPages];
-    await Promise.all(
-      Array.from({ length: 3 }, async () => {
-        while (queue.length > 0) {
-          if (typeof navigator !== 'undefined' && !navigator.onLine) break;
-          const page = queue.shift();
-          if (!page) continue;
-          try {
-            const assets: Array<{ url: string; sha256: string; blob: Blob }> = [];
-            if (!(await hasVerifiedAsset(page.thumbUrl, page.thumbSha256))) {
-              assets.push(await fetchVerifiedBlob(page.thumbUrl, page.thumbSha256));
+    // Let initial render & LCP settle before starting background offline sync
+    await new Promise((r) => window.setTimeout(r, 3500));
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+    const local = await getLocalCatalog();
+    const books = local.books || [];
+    for (const book of books) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+      try {
+        const res = await fetch(`/api/books/${encodeURIComponent(book.id)}/pages`, { cache: 'no-cache' });
+        if (!res.ok) continue;
+        const data = (await res.json()) as { pages?: PageItem[] };
+        const queue = (data.pages || []).filter((p) => !p.withdrawn);
+        await Promise.all(
+          Array.from({ length: 2 }, async () => {
+            while (queue.length > 0) {
+              if (typeof navigator !== 'undefined' && !navigator.onLine) break;
+              const page = queue.shift();
+              if (!page) continue;
+              try {
+                const assets: Array<{ url: string; sha256: string; blob: Blob }> = [];
+                if (!(await hasVerifiedAsset(page.thumbUrl, page.thumbSha256))) {
+                  assets.push(await fetchVerifiedBlob(page.thumbUrl, page.thumbSha256));
+                }
+                if (!(await hasVerifiedAsset(page.lineArtUrl, page.lineArtSha256))) {
+                  assets.push(await fetchVerifiedBlob(page.lineArtUrl, page.lineArtSha256));
+                }
+                if (page.referenceUrl && !(await hasVerifiedAsset(page.referenceUrl, page.referenceSha256))) {
+                  assets.push(await fetchVerifiedBlob(page.referenceUrl, page.referenceSha256));
+                }
+                if (assets.length > 0) {
+                  await savePageAtomic(page, assets);
+                }
+              } catch {
+                // Retry on next sync
+              }
             }
-            if (!(await hasVerifiedAsset(page.lineArtUrl, page.lineArtSha256))) {
-              assets.push(await fetchVerifiedBlob(page.lineArtUrl, page.lineArtSha256));
-            }
-            if (page.referenceUrl && !(await hasVerifiedAsset(page.referenceUrl, page.referenceSha256))) {
-              assets.push(await fetchVerifiedBlob(page.referenceUrl, page.referenceSha256));
-            }
-            if (assets.length > 0) {
-              await savePageAtomic(page, assets);
-            }
-          } catch {
-            // Retry on next sync
-          }
-        }
-      }),
-    );
+          }),
+        );
+      } catch {
+        // Continue with next book
+      }
+    }
   } catch {
     // Offline or transient error
   } finally {

@@ -1,4 +1,7 @@
 import type { ToolId } from '../types';
+import { isIosDevice } from '../utils/platform';
+
+export { isIosDevice };
 
 /**
  * Lightweight, zero-dependency Web Audio synthesizer for gentle kid-friendly UI & drawing sounds.
@@ -11,20 +14,10 @@ let iosKeepAliveAudio: HTMLAudioElement | null = null;
 let iosKeepAliveActive = false;
 let sharedVoiceAudio: HTMLAudioElement | null = null;
 
-export function isIosDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  return (
-    /iPad|iPhone|iPod/.test(ua) ||
-    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
-  );
-}
-
 function setIosPlaybackAudioSession(): void {
   try {
-    const nav = navigator as Navigator & { audioSession?: { type: string } };
-    if (nav.audioSession && nav.audioSession.type !== 'playback') {
-      nav.audioSession.type = 'playback';
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      navigator.audioSession.type = 'playback';
     }
   } catch {
     // Ignore on browsers without navigator.audioSession
@@ -567,6 +560,42 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   return buf;
 }
 
+interface ToneSpec {
+  type?: OscillatorType;
+  f0: number;
+  f1?: number;
+  f1At?: number;
+  f2?: number;
+  f2At?: number;
+  start?: number;
+  dur: number;
+  attack?: number;
+  vol: number;
+  stopPad?: number;
+}
+
+/** Shared Web Audio envelope tone primitive used by UI, tool, and celebration effects. */
+function playTone(ctx: AudioContext, s: ToneSpec): void {
+  const t = ctx.currentTime + (s.start ?? 0);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = s.type ?? 'sine';
+  osc.frequency.setValueAtTime(s.f0, t);
+  if (s.f1 !== undefined) {
+    osc.frequency.exponentialRampToValueAtTime(s.f1, t + (s.f1At ?? s.dur));
+  }
+  if (s.f2 !== undefined && s.f2At !== undefined) {
+    osc.frequency.exponentialRampToValueAtTime(s.f2, t + s.f2At);
+  }
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.linearRampToValueAtTime(s.vol, t + (s.attack ?? 0.012));
+  gain.gain.exponentialRampToValueAtTime(0.001, t + s.dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + s.dur + (s.stopPad ?? 0.015));
+}
+
 /**
  * Natural, soft, cute common UI click sound (warm wooden/bubble pop, ~45ms).
  */
@@ -574,34 +603,8 @@ export function playCuteClickSound(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
-    // Soft warm bubble-wood fundamental pop
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(340, now + 0.042);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.055);
-
-    // Subtle crisp natural tap overtone
-    const tap = ctx.createOscillator();
-    const tapGain = ctx.createGain();
-    tap.type = 'triangle';
-    tap.frequency.setValueAtTime(1180, now);
-    tap.frequency.exponentialRampToValueAtTime(680, now + 0.018);
-    tapGain.gain.setValueAtTime(0.001, now);
-    tapGain.gain.linearRampToValueAtTime(0.045, now + 0.003);
-    tapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
-    tap.connect(tapGain);
-    tapGain.connect(ctx.destination);
-    tap.start(now);
-    tap.stop(now + 0.025);
+    playTone(ctx, { type: 'sine', f0: 520, f1: 340, f1At: 0.042, dur: 0.048, attack: 0.006, vol: 0.11, stopPad: 0.007 });
+    playTone(ctx, { type: 'triangle', f0: 1180, f1: 680, f1At: 0.018, dur: 0.022, attack: 0.003, vol: 0.045, stopPad: 0.003 });
   } catch {
     // Ignore audio errors
   }
@@ -614,19 +617,7 @@ export function playTrashLidPop(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.065);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.12, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.1);
+    playTone(ctx, { f0: 340, f1: 620, f1At: 0.065, dur: 0.09, attack: 0.012, vol: 0.12, stopPad: 0.01 });
   } catch {
     // Ignore audio errors
   }
@@ -774,24 +765,8 @@ export function playDownloadSound(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
-    const notes = [
-      { freq: 587.33, start: 0, dur: 0.14 },
-      { freq: 880.0, start: 0.09, dur: 0.24 },
-    ];
-    for (const n of notes) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(n.freq, now + n.start);
-      gain.gain.setValueAtTime(0.001, now + n.start);
-      gain.gain.linearRampToValueAtTime(0.13, now + n.start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + n.start);
-      osc.stop(now + n.start + n.dur + 0.02);
-    }
+    playTone(ctx, { f0: 587.33, start: 0, dur: 0.14, attack: 0.015, vol: 0.13, stopPad: 0.02 });
+    playTone(ctx, { f0: 880.0, start: 0.09, dur: 0.24, attack: 0.015, vol: 0.13, stopPad: 0.02 });
   } catch {
     // Ignore audio errors
   }
@@ -804,25 +779,8 @@ export function playBackSound(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
-    const notes = [
-      { f0: 660, f1: 520, start: 0, dur: 0.09, vol: 0.12 },
-      { f0: 493.88, f1: 587.33, start: 0.06, dur: 0.12, vol: 0.1 },
-    ];
-    for (const n of notes) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(n.f0, now + n.start);
-      osc.frequency.exponentialRampToValueAtTime(n.f1, now + n.start + n.dur);
-      gain.gain.setValueAtTime(0.001, now + n.start);
-      gain.gain.linearRampToValueAtTime(n.vol, now + n.start + 0.014);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + n.start);
-      osc.stop(now + n.start + n.dur + 0.02);
-    }
+    playTone(ctx, { f0: 660, f1: 520, start: 0, dur: 0.09, attack: 0.014, vol: 0.12, stopPad: 0.02 });
+    playTone(ctx, { f0: 493.88, f1: 587.33, start: 0.06, dur: 0.12, attack: 0.014, vol: 0.1, stopPad: 0.02 });
   } catch {
     // Ignore audio errors
   }
@@ -837,50 +795,12 @@ export function playToolSelectSound(tool: ToolId): void {
   try {
     const now = ctx.currentTime;
     if (tool === 'bucket') {
-      // Hollow cute water-bucket "bloop"
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(560, now + 0.07);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.13);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
+      playTone(ctx, { f0: 280, f1: 560, f1At: 0.07, f2: 420, f2At: 0.13, dur: 0.14, attack: 0.015, vol: 0.14, stopPad: 0.01 });
     } else if (tool === 'crayon') {
-      // Crisp wooden pencil tap
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(720, now);
-      osc.frequency.exponentialRampToValueAtTime(380, now + 0.05);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.13, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.07);
+      playTone(ctx, { type: 'triangle', f0: 720, f1: 380, f1At: 0.05, dur: 0.06, attack: 0.008, vol: 0.13, stopPad: 0.01 });
     } else if (tool === 'marker') {
-      // Satisfying marker cap "pop"
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(240, now);
-      osc.frequency.exponentialRampToValueAtTime(780, now + 0.055);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.085);
+      playTone(ctx, { f0: 240, f1: 780, f1At: 0.055, dur: 0.075, attack: 0.01, vol: 0.14, stopPad: 0.01 });
     } else if (tool === 'brush') {
-      // Soft airy brush swoosh
       const src = ctx.createBufferSource();
       src.buffer = getNoiseBuffer(ctx);
       const filter = ctx.createBiquadFilter();
@@ -898,36 +818,11 @@ export function playToolSelectSound(tool: ToolId): void {
       src.start(now);
       src.stop(now + 0.14);
     } else if (tool === 'rainbow') {
-      // Magical sparkling 3-note fairy arpeggio
-      const freqs = [659.25, 880, 1174.66];
-      freqs.forEach((f, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const t = now + i * 0.045;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, t);
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.1, t + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.16);
+      [659.25, 880, 1174.66].forEach((f, i) => {
+        playTone(ctx, { f0: f, start: i * 0.045, dur: 0.15, attack: 0.012, vol: 0.1, stopPad: 0.01 });
       });
     } else {
-      // Soft rubbery eraser boop
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(420, now);
-      osc.frequency.exponentialRampToValueAtTime(250, now + 0.08);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.12, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.11);
+      playTone(ctx, { f0: 420, f1: 250, f1At: 0.08, dur: 0.095, attack: 0.012, vol: 0.12, stopPad: 0.015 });
     }
   } catch {
     // Ignore audio errors
@@ -1171,20 +1066,7 @@ export function playStickerStampSound(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(740, now + 0.08);
-    osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.15, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.17);
+    playTone(ctx, { type: 'triangle', f0: 320, f1: 740, f1At: 0.08, f2: 520, f2At: 0.14, dur: 0.16, attack: 0.015, vol: 0.15, stopPad: 0.01 });
   } catch {
     // Ignore audio errors
   }
@@ -1197,25 +1079,14 @@ export function playCelebrationFanfare(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
     const notes = [
-      { freq: 523.25, start: 0.0, dur: 0.18 },
-      { freq: 659.25, start: 0.09, dur: 0.18 },
-      { freq: 783.99, start: 0.18, dur: 0.2 },
-      { freq: 1046.5, start: 0.28, dur: 0.42 },
+      { f0: 523.25, start: 0.0, dur: 0.18 },
+      { f0: 659.25, start: 0.09, dur: 0.18 },
+      { f0: 783.99, start: 0.18, dur: 0.2 },
+      { f0: 1046.5, start: 0.28, dur: 0.42 },
     ];
     for (const n of notes) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(n.freq, now + n.start);
-      gain.gain.setValueAtTime(0.001, now + n.start);
-      gain.gain.linearRampToValueAtTime(0.14, now + n.start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + n.start);
-      osc.stop(now + n.start + n.dur + 0.02);
+      playTone(ctx, { ...n, attack: 0.015, vol: 0.14, stopPad: 0.02 });
     }
   } catch {
     // Ignore audio errors
@@ -1229,20 +1100,8 @@ export function playStarPopSound(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
     const base = 580 + Math.random() * 260;
-    osc.frequency.setValueAtTime(base, now);
-    osc.frequency.exponentialRampToValueAtTime(base * 1.85, now + 0.09);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.12);
+    playTone(ctx, { f0: base, f1: base * 1.85, f1At: 0.09, dur: 0.11, attack: 0.01, vol: 0.14, stopPad: 0.01 });
   } catch {
     // Ignore audio errors
   }

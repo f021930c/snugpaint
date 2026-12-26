@@ -89,3 +89,37 @@ def test_ai_scraper_honeypot_and_seo_bot_access():
     # External hotlink to assets is blocked (403)
     hl = client.get("/api/assets/fake.png", headers={"Referer": "https://evil-copycat.example/steal"})
     assert hl.status_code == 403
+
+
+def test_security_headers_https_redirect_and_search():
+    client = TestClient(app)
+
+    # Security headers & CSP directives
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    csp = r.headers["content-security-policy"]
+    assert "object-src 'none'" in csp
+    assert "form-action 'self'" in csp
+    assert "media-src 'self' data: blob:" in csp
+    assert "max-age=31536000" in r.headers["strict-transport-security"]
+
+    # OpenAPI JSON disabled (falls through to SPA HTML, never serves OpenAPI schema) & /.env returns clean 404
+    oa = client.get("/openapi.json")
+    assert "application/json" not in oa.headers.get("content-type", "")
+    assert '"openapi"' not in oa.text
+    assert client.get("/.env", headers={"CF-Connecting-IP": "198.51.100.7"}).status_code == 404
+    assert client.get("/api/books", headers={"CF-Connecting-IP": "198.51.100.7"}).status_code == 200
+
+    # Plain HTTP on public domain redirects 301 -> HTTPS
+    redir = client.get(
+        "/api/health",
+        headers={"Host": "colouring.faleiro.uk", "X-Forwarded-Proto": "http"},
+        follow_redirects=False,
+    )
+    assert redir.status_code == 301
+    assert redir.headers["location"].startswith("https://colouring.faleiro.uk/")
+
+    # Search finds matching drawing
+    sr = client.get("/api/search?q=happy")
+    assert sr.status_code == 200
+    assert any(p["title"] == "Happy Cat" for p in sr.json()["pages"])

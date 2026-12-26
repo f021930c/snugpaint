@@ -110,6 +110,7 @@ async def anti_scraper_and_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
     response.headers["X-Robots-Tag"] = "noai, noimageai"
@@ -389,6 +390,13 @@ def _inject_route_seo(raw_html: str, full_path: str) -> str:
     """Inject per-category and per-drawing SEO <title>, meta description, canonical, OG & JSON-LD."""
     parts = [unquote(p) for p in full_path.strip("/").split("/") if p]
     if len(parts) < 2 or parts[0] != "category":
+        # On Home (/), preload the first category cover image in <head> for instant LCP discovery
+        cat = load_catalog()
+        books = sorted(cat.get("books", []), key=lambda b: b.get("order", 999))
+        if books and books[0].get("coverUrl"):
+            cover_href = html.escape(books[0]["coverUrl"], quote=True)
+            preload_tag = f'<link rel="preload" as="image" href="{cover_href}" fetchpriority="high" />\n  </head>'
+            return raw_html.replace("</head>", preload_tag, 1)
         return raw_html
 
     cat = load_catalog()

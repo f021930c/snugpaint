@@ -88,7 +88,7 @@ export function CookieConsentModal({ onAccept, onViewPolicy }: CookieConsentModa
                 onAccept();
               }}
               data-testid="cookie-accept-btn"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-6 py-3.5 text-[17px] font-bold text-white shadow-[0_5px_0_#C2410C] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#FB923C] hover:shadow-[0_6px_0_#C2410C] active:translate-y-1 active:shadow-[0_1px_0_#C2410C]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#C2410C] px-6 py-3.5 text-[17px] font-bold text-white shadow-[0_5px_0_#9A3412] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#EA580C] hover:shadow-[0_6px_0_#9A3412] active:translate-y-1 active:shadow-[0_1px_0_#9A3412]"
             >
               <FourPointStar size={20} />
               <span>I&rsquo;m a Parent &mdash; Accept &amp; Start!</span>

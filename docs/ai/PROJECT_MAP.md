@@ -55,9 +55,12 @@
 │   │   ├── robots.txt                  # SEO crawl rules (blocks /admin)
 │   │   └── sitemap.xml                 # Search engine sitemap for colouring.faleiro.uk
 │   ├── src/
-│   │   ├── main.tsx                    # Entry point + SW registration
-│   │   ├── App.tsx                     # Root state, offline-first boot, sync triggers, routing
+│   │   ├── main.tsx                    # Entry point + SW registration + early install prompt capture
+│   │   ├── global.d.ts                 # Typed SnugPaintNative Android bridge & PWA install event globals
+│   │   ├── App.tsx                     # Root state, offline-first boot, React.lazy() code-splitting, routing
 │   │   ├── types.ts                    # Shared TypeScript interfaces
+│   │   ├── utils/
+│   │   │   └── platform.ts             # Shared iOS / Android / native APK / standalone PWA detection
 │   │   ├── storage/
 │   │   │   ├── cacheBust.ts            # Auto-clears browser caches on version/redesign updates (preserves kids' drawings)
 │   │   │   ├── backup.ts               # 100% offline .snugpaint single-file backup & safe-merge restore
@@ -73,7 +76,8 @@
 │   │   ├── hooks/
 │   │   │   └── useOfflineImage.ts      # Offline-first IndexedDB blob URL hook
 │   │   └── components/
-│   │       ├── HomeView.tsx            # "My Art" Gallery shelf, 14-category shelf, wordmark logo, Sky Blue 3D Refresh + centered alert, search & Legal links
+│   │       ├── HomeView.tsx            # "My Art" Gallery shelf, 14-category shelf, wordmark logo, Sky Blue 3D Refresh + search
+│   │       ├── SiteFooter.tsx          # Sky Blue 3D Website Footer, platform-aware Add to Home/Desktop/Android pills, iOS install modal
 │   │       ├── ColouringWorkspace.tsx  # Sky-blue studio, 7 per-tool 3D animated tools + Sticker Picker, CelebrationBurst on Save, stylus/palm rejection
 │   │       ├── CelebrationBurst.tsx    # "I'm Done!" confetti + 10 tappable floating smiley stars kids can pop + celebratory fanfare
 │   │       ├── PopupChrome.tsx         # Shared child-friendly 3D Back/Undo/Redo buttons & unified popup header/ribbon chrome

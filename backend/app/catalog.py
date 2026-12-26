@@ -9,6 +9,9 @@ from typing import Any, Dict, List, Optional
 from .config import CATALOG_PATH
 
 _lock = threading.RLock()
+_cache_mtime_ns: Optional[int] = None
+_cache_data: Optional[Dict[str, Any]] = None
+_cache_etag: Optional[str] = None
 
 
 def _now_iso() -> str:
@@ -31,13 +34,22 @@ def _empty_catalog() -> Dict[str, Any]:
 
 
 def load_catalog() -> Dict[str, Any]:
+    global _cache_mtime_ns, _cache_data, _cache_etag
     with _lock:
         if not CATALOG_PATH.exists():
             data = _empty_catalog()
             save_catalog(data)
             return data
         try:
-            return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+            mtime_ns = CATALOG_PATH.stat().st_mtime_ns
+            if _cache_data is not None and _cache_mtime_ns == mtime_ns:
+                return _cache_data
+            raw = CATALOG_PATH.read_text(encoding="utf-8")
+            parsed = json.loads(raw)
+            _cache_mtime_ns = mtime_ns
+            _cache_data = parsed
+            _cache_etag = f'"{hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]}"'
+            return parsed
         except Exception:
             data = _empty_catalog()
             save_catalog(data)
@@ -46,16 +58,23 @@ def load_catalog() -> Dict[str, Any]:
 
 def save_catalog(data: Dict[str, Any]) -> Dict[str, Any]:
     """Atomically write catalog.json so clients never see a half-written manifest."""
+    global _cache_mtime_ns, _cache_data, _cache_etag
     with _lock:
         data["updatedAt"] = _now_iso()
         encoded = json.dumps(data, indent=2, ensure_ascii=False)
         tmp = CATALOG_PATH.with_suffix(".json.tmp")
         tmp.write_text(encoded, encoding="utf-8")
         tmp.replace(CATALOG_PATH)
+        _cache_mtime_ns = CATALOG_PATH.stat().st_mtime_ns
+        _cache_data = data
+        _cache_etag = f'"{hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:16]}"'
         return data
 
 
 def catalog_etag(data: Dict[str, Any]) -> str:
+    with _lock:
+        if _cache_etag is not None and data is _cache_data:
+            return _cache_etag
     raw = json.dumps(data, sort_keys=True).encode("utf-8")
     return f'"{hashlib.sha256(raw).hexdigest()[:16]}"'
 

@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.30` (GitHub Release `v0.0.30` — 14 categories / **267 globally unique studio drawings**, 10 brand-new illustrations across *Cartoons & Superheroes*, *Holidays & Parties*, *Sports & Games*, *ABC & Numbers*, and *Community Helpers* + 74% lighter PWA payload via asset/audio optimization, `React.lazy()` code-splitting & helper deduplication, signed `SnugPaint-0.0.30.apk` & `.aab`)  
+**Current Version:** `0.0.31` (GitHub Release `v0.0.31` — 100 Performance / 100 Accessibility / 100 SEO PageSpeed polish, `mtime_ns` in-memory catalog & ETag cache, bounded in-place flood-fill optimization, `SiteFooter.tsx` extraction, typed `global.d.ts` + `utils/platform.ts`, deduplicated `sounds.ts` `playTone()`, responsive 1×/2× WebP wordmark `srcSet`, LCP cover `<link rel="preload">`, `Cross-Origin-Opener-Policy: same-origin`, signed `SnugPaint-0.0.31.apk` & `.aab`)  
 **Last Updated:** 2026-12-26
 
 ## Locked Identity (NEVER Change in Future Updates)
