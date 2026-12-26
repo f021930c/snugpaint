@@ -31,6 +31,12 @@ CATEGORY_META = {
     "abc-numbers": ("ABC & Numbers", "#6366F1", "🔤", 12),
     "community-helpers": ("Community Helpers", "#EA580C", "👩‍🚒", 13),
     "clothes-accessories": ("Clothes & Style", "#EC4899", "👟", 14),
+    "kindness-feelings": ("Kindness & Feelings", "#BE185D", "💖", 15),
+    "family-love": ("Family & Home", "#B45309", "🏡", 16),
+    "world-cultures": ("Around the World", "#0F766E", "🌍", 17),
+    "science-discovery": ("Science & Discovery", "#4338CA", "🔬", 18),
+    "healthy-habits": ("Healthy Habits", "#047857", "🪥", 19),
+    "bedtime-dreams": ("Bedtime & Dreams", "#4F46E5", "🌙", 20),
 }
 
 

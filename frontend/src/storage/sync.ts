@@ -51,7 +51,7 @@ export interface BooksSyncResult {
  * Fast startup sync: fetches the lightweight books index, tracks any new categories or
  * new colouring pages added on the server, and caches covers in small concurrent batches.
  */
-export async function syncBooks(): Promise<BooksSyncResult> {
+export async function syncBooks(cacheAllOffline = false): Promise<BooksSyncResult> {
   const localBefore = await getLocalCatalog();
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -110,8 +110,10 @@ export async function syncBooks(): Promise<BooksSyncResult> {
   const localAfter = await getLocalCatalog();
   const newImagesCount = Math.max(newPagesDelta, downloadedCovers);
 
-  // Silently background-cache all full-res drawings for 100% automatic offline play
-  void backgroundCacheAllDrawings();
+  // Full-library background offline caching runs on explicit Refresh tap (never bloats initial page load!)
+  if (cacheAllOffline) {
+    void backgroundCacheAllDrawings();
+  }
 
   return { online: true, addedCount, newImagesCount, books: localAfter.books };
 }

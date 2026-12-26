@@ -2,7 +2,7 @@
  * Build a binary wall mask from the normalized line-art RGBA image data.
  * Any pixel with alpha >= threshold acts as a flood-fill boundary.
  */
-export function buildLineArtMask(lineArtRgba: Uint8ClampedArray, alphaThreshold = 96): Uint8Array {
+export function buildLineArtMask(lineArtRgba: Uint8ClampedArray, alphaThreshold = 68): Uint8Array {
   const pixelCount = lineArtRgba.length >>> 2;
   const mask = new Uint8Array(pixelCount);
   for (let i = 0; i < pixelCount; i++) {

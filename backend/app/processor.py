@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 import pymupdf as fitz  # PyMuPDF
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from .config import (
     ASSETS_DIR,
@@ -73,6 +73,10 @@ def normalize_line_art(img: Image.Image) -> Tuple[Image.Image, Image.Image]:
             lut.append(max(0, min(255, alpha)))
 
     alpha_channel = gray.point(lut, mode="L")
+    # Morphological closing on the alpha ink wall (dilate 1px -> erode 1px) seals tiny 1-2px
+    # hairline outline gaps so paint-bucket flood-fill never spills out of enclosed shapes,
+    # while keeping the original crisp stroke thickness intact.
+    alpha_channel = alpha_channel.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     black = Image.new("L", gray.size, 20)  # Rich near-black (#141414) looks softer than harsh #000
     line_rgba = Image.merge("RGBA", (black, black, black, alpha_channel))
 

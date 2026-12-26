@@ -288,6 +288,21 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
   zoomRef.current = zoom;
   panRef.current = pan;
 
+  // Clamp pan so kids can comfortably bring any corner/edge into view with extra room,
+  // while never losing the drawing off-screen.
+  const clampPan = useCallback((nextX: number, nextY: number, nextZoom: number) => {
+    if (nextZoom <= 1.02) return { x: 0, y: 0 };
+    const stage = stageRef.current;
+    const sw = stage?.clientWidth ?? 360;
+    const sh = stage?.clientHeight ?? 480;
+    const maxX = Math.max(80, (sw * (nextZoom - 1)) / 2 + 64);
+    const maxY = Math.max(80, (sh * (nextZoom - 1)) / 2 + 64);
+    return {
+      x: Math.max(-maxX, Math.min(maxX, nextX)),
+      y: Math.max(-maxY, Math.min(maxY, nextY)),
+    };
+  }, []);
+
   // Active pointer tracking for palm rejection & 2-finger pinch-zoom
   const activePointersRef = useRef<Map<number, { x: number; y: number; type: string }>>(new Map());
   const drawingPointerIdRef = useRef<number | null>(null);
@@ -509,16 +524,15 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const midX = (pts[0].x + pts[1].x) / 2;
       const midY = (pts[0].y + pts[1].y) / 2;
-      const nextZoom = Math.max(1, Math.min(4, pinchStartRef.current.zoom * (dist / pinchStartRef.current.dist)));
+      const nextZoom = Math.max(1, Math.min(4.5, pinchStartRef.current.zoom * (dist / pinchStartRef.current.dist)));
       setZoom(nextZoom);
-      if (nextZoom > 1.02) {
-        setPan({
-          x: pinchStartRef.current.panX + (midX - pinchStartRef.current.midX),
-          y: pinchStartRef.current.panY + (midY - pinchStartRef.current.midY),
-        });
-      } else {
-        setPan({ x: 0, y: 0 });
-      }
+      setPan(
+        clampPan(
+          pinchStartRef.current.panX + (midX - pinchStartRef.current.midX),
+          pinchStartRef.current.panY + (midY - pinchStartRef.current.midY),
+          nextZoom,
+        ),
+      );
       return;
     }
 
@@ -531,10 +545,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
         pendingBucket.moved = true;
       }
       if (pendingBucket.moved && zoomRef.current > 1.02) {
-        setPan({
-          x: pendingBucket.panStartX + dx,
-          y: pendingBucket.panStartY + dy,
-        });
+        setPan(clampPan(pendingBucket.panStartX + dx, pendingBucket.panStartY + dy, zoomRef.current));
       }
       return;
     }
@@ -753,7 +764,11 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
                 type="button"
                 onClick={() => {
                   playCuteClickSound();
-                  setZoom((z) => Math.max(1, Number((z - 0.35).toFixed(2))));
+                  setZoom((z) => {
+                    const nextZ = Math.max(1, Number((z - 0.4).toFixed(2)));
+                    setPan((p) => clampPan(p.x, p.y, nextZ));
+                    return nextZ;
+                  });
                 }}
                 disabled={zoom <= 1}
                 aria-label="Zoom out"
@@ -778,9 +793,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
                 type="button"
                 onClick={() => {
                   playCuteClickSound();
-                  setZoom((z) => Math.min(4, Number((z + 0.35).toFixed(2))));
+                  setZoom((z) => Math.min(4.5, Number((z + 0.4).toFixed(2))));
                 }}
-                disabled={zoom >= 4}
+                disabled={zoom >= 4.5}
                 aria-label="Zoom in"
                 className="flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
               >

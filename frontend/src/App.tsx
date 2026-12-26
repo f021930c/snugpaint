@@ -138,7 +138,7 @@ export function App() {
     syncingRef.current = true;
     setSyncState('syncing');
     try {
-      const result = await syncBooks();
+      const result = await syncBooks(manual);
       setBooks(result.books);
 
       let extraBookNewPages = 0;

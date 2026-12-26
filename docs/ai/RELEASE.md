@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.31` (GitHub Release `v0.0.31` — 100 Performance / 100 Accessibility / 100 SEO PageSpeed polish, `mtime_ns` in-memory catalog & ETag cache, bounded in-place flood-fill optimization, `SiteFooter.tsx` extraction, typed `global.d.ts` + `utils/platform.ts`, deduplicated `sounds.ts` `playTone()`, responsive 1×/2× WebP wordmark `srcSet`, LCP cover `<link rel="preload">`, `Cross-Origin-Opener-Policy: same-origin`, signed `SnugPaint-0.0.31.apk` & `.aab`)  
+**Current Version:** `0.0.32` (GitHub Release `v0.0.32` — **543 globally unique drawings across 20 balanced categories** including 6 brand-new loving & educational categories [`Kindness & Feelings`, `Family & Home`, `Around the World`, `Science & Discovery`, `Healthy Habits`, `Bedtime & Dreams`], GTmetrix `8.80 MB → ~300 KB` initial-load fix, 6 broken drawings audited & fixed, 1px outline gap-closer in `processor.py` + watertight flood-fill walls `alphaThreshold=68`, `4.5×` zoom with generous `clampPan` breathing room, permanent daily `00:35 UTC` Cloudflare Workers AI `systemd` timer with smallest-category-first balancing & BFS topology quality gate, signed `SnugPaint-0.0.32.apk` & `.aab`)  
 **Last Updated:** 2026-12-26
 
 ## Locked Identity (NEVER Change in Future Updates)
