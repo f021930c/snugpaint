@@ -1378,26 +1378,6 @@
   letter-spacing: 0.02em;
 }
 
-.snug-seal-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 9999px;
-  background: var(--seal-bg, #FFFFFF);
-  color: var(--seal-fg, #1E293B);
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 2px 0 var(--seal-lip, #CBD5E1);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: default;
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.snug-seal-badge:hover {
-  transform: translateY(-2px) scale(1.04);
-}
-
 .snug-footer-link {
   display: inline-flex;
   align-items: center;
@@ -1419,24 +1399,29 @@
   transform: translateX(3px);
 }
 
-.snug-android-pill {
+.snug-android-pill,
+.snug-desktop-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 13px;
+  gap: 5px;
+  padding: 5px 11px;
   border-radius: 9999px;
-  background: #16A34A;
   color: #FFFFFF;
   border: 2px solid #FFFFFF;
-  box-shadow: 0 3px 0 #15803D;
   font-family: 'Fredoka', sans-serif;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   width: fit-content;
-  margin-top: 2px;
   transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
+}
+
+.snug-android-pill {
+  background: #16A34A;
+  box-shadow: 0 3px 0 #15803D;
 }
 
 .snug-android-pill:hover {
@@ -1447,6 +1432,21 @@
 .snug-android-pill:active {
   transform: translateY(2px) scale(0.96);
   box-shadow: 0 1px 0 #15803D;
+}
+
+.snug-desktop-pill {
+  background: #2563EB;
+  box-shadow: 0 3px 0 #1D4ED8;
+}
+
+.snug-desktop-pill:hover {
+  background: #3B82F6;
+  transform: translateY(-2px) scale(1.04);
+}
+
+.snug-desktop-pill:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 1px 0 #1D4ED8;
 }
 
 /* High-contrast accessible keyboard / switch focus rings */

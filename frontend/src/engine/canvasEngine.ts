@@ -362,25 +362,14 @@ export class ColouringEngine {
         }
       }
     } else if (this.tool === 'crayon') {
-      // Textured waxy crayon grain along the segment
-      const dist = Math.hypot(x1 - x0, y1 - y0);
-      const steps = Math.max(1, Math.ceil(dist / Math.max(2, radius * 0.22)));
-      ctx.fillStyle = this.color;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const cx = x0 + (x1 - x0) * t;
-        const cy = y0 + (y1 - y0) * t;
-        const grains = Math.max(10, Math.floor(radius * 1.3));
-        for (let g = 0; g < grains; g++) {
-          const angle = Math.random() * Math.PI * 2;
-          const r = Math.sqrt(Math.random()) * radius;
-          const gx = cx + Math.cos(angle) * r;
-          const gy = cy + Math.sin(angle) * r;
-          const dot = 1.6 + Math.random() * 2.4;
-          ctx.globalAlpha = 0.35 + Math.random() * 0.55;
-          ctx.fillRect(gx, gy, dot, dot);
-        }
-      }
+      // Crisp, solid, precision pen/pencil line (finer than the bold marker)
+      ctx.strokeStyle = this.color;
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = Math.max(3, radius * 0.9);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
     }
 
     ctx.restore();

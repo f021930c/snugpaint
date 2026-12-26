@@ -39,6 +39,7 @@ export default defineConfig({
         background_color: '#FFF8F0',
         display: 'standalone',
         orientation: 'any',
+        scope: '/',
         start_url: '/',
         related_applications: [
           {
@@ -71,7 +72,7 @@ export default defineConfig({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3,wav}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
           /^\/api\//,

@@ -64,11 +64,13 @@ export function CuteBackButton({
         aria-label={ariaLabel}
         data-testid={testId}
         className={`snug-back-btn ${
-          size === 'sm' ? 'h-10 w-10 sm:h-12 sm:w-12 rounded-[16px] sm:rounded-[18px]' : 'h-12 w-12 sm:h-14 sm:w-14 rounded-[18px] sm:rounded-[20px]'
+          size === 'sm'
+            ? 'h-12 w-12 md:h-[54px] md:w-[54px] rounded-2xl md:rounded-[18px]'
+            : 'h-12 w-12 sm:h-14 sm:w-14 rounded-[18px] sm:rounded-[20px]'
         }`}
       >
         <svg
-          className={`snug-back-arrow ${size === 'sm' ? 'h-5 w-5 sm:h-6 sm:w-6' : 'h-6 w-6 sm:h-7 sm:w-7'}`}
+          className={`snug-back-arrow ${size === 'sm' ? 'h-6 w-6 md:h-7 md:w-7' : 'h-6 w-6 sm:h-7 sm:w-7'}`}
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -127,42 +129,36 @@ export function CuteHistoryButton({ kind, disabled, onClick }: CuteHistoryButton
         onClick={handlePress}
         aria-label={isUndo ? 'Undo' : 'Redo'}
         data-testid={isUndo ? 'undo-btn' : 'redo-btn'}
-        className={`snug-hist-btn ${isUndo ? 'snug-btn-undo' : 'snug-btn-redo'} h-10 w-10 sm:h-12 sm:w-12 md:w-auto md:px-4 rounded-[16px] sm:rounded-[18px]`}
+        className={`snug-hist-btn ${isUndo ? 'snug-btn-undo' : 'snug-btn-redo'} h-11 w-11 md:h-12 md:w-12 rounded-2xl`}
       >
         {isUndo ? (
-          <>
-            <svg
-              className="snug-hist-icon h-5 w-5 sm:h-6 sm:w-6 shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 14L4 9l5-5" />
-              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-            </svg>
-            <span className="hidden md:inline text-[17px] font-bold leading-none">Undo</span>
-          </>
+          <svg
+            className="snug-hist-icon h-5 w-5 md:h-6 md:w-6 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 14L4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
         ) : (
-          <>
-            <span className="hidden md:inline text-[17px] font-bold leading-none">Redo</span>
-            <svg
-              className="snug-hist-icon h-5 w-5 sm:h-6 sm:w-6 shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M15 14l5-5-5-5" />
-              <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-            </svg>
-          </>
+          <svg
+            className="snug-hist-icon h-5 w-5 md:h-6 md:w-6 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 14l5-5-5-5" />
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </svg>
         )}
 
         <svg className="snug-hover-star s1" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
@@ -273,7 +269,7 @@ export function SoundToggleButton({ compact = false }: { compact?: boolean }) {
       data-testid="sound-toggle-btn"
       className={`inline-flex shrink-0 items-center justify-center border-2 border-white transition-transform duration-150 hover:scale-105 active:translate-y-0.5 active:scale-95 ${
         compact
-          ? 'h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl'
+          ? 'h-11 w-11 md:h-12 md:w-12 rounded-2xl'
           : 'h-11 w-11 sm:h-12 sm:w-12 rounded-2xl'
       } ${
         muted
@@ -282,9 +278,9 @@ export function SoundToggleButton({ compact = false }: { compact?: boolean }) {
       }`}
     >
       {muted ? (
-        <VolumeX className={compact ? 'h-4 w-4 sm:h-5 sm:w-5' : 'h-5 w-5 sm:h-6 sm:w-6'} />
+        <VolumeX className={compact ? 'h-5 w-5 md:h-6 md:w-6' : 'h-5 w-5 sm:h-6 sm:w-6'} />
       ) : (
-        <Volume2 className={compact ? 'h-4 w-4 sm:h-5 sm:w-5' : 'h-5 w-5 sm:h-6 sm:w-6'} />
+        <Volume2 className={compact ? 'h-5 w-5 md:h-6 md:w-6' : 'h-5 w-5 sm:h-6 sm:w-6'} />
       )}
     </button>
   );

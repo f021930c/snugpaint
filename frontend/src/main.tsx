@@ -5,6 +5,12 @@ import App from './App';
 import { checkAndClearStaleCache } from './storage/cacheBust';
 import './index.css';
 
+// Capture beforeinstallprompt immediately on boot so HomeView never misses Chrome/Edge's install event
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  (window as unknown as { __snugInstallPrompt?: Event }).__snugInstallPrompt = e;
+});
+
 // Register Service Worker for offline shell; auto-clear stale caches on version/redesign changes
 registerSW({
   immediate: true,

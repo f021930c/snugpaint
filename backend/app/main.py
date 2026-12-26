@@ -6,12 +6,13 @@ from contextlib import asynccontextmanager
 from urllib.parse import unquote
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 from .catalog import catalog_etag, load_catalog
 from .config import ASSETS_DIR, DATA_DIR, FRONTEND_DIST
 from .security import (
     HONEYPOT_PATHS,
+    SENSITIVE_404_PATHS,
     build_decoy_html,
     build_decoy_json,
     check_rate_limit,
@@ -40,16 +41,39 @@ async def lifespan(_app: FastAPI):
         _observer.join(timeout=3)
 
 
-app = FastAPI(title="SnugPaint — Kids Colouring App", docs_url=None, redoc_url=None, lifespan=lifespan)
+app = FastAPI(
+    title="SnugPaint — Kids Colouring App",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    lifespan=lifespan,
+)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logging.exception("Unhandled error on %s", request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
 @app.middleware("http")
 async def anti_scraper_and_security_headers(request: Request, call_next):
+    # 0. Redirect plain HTTP requests on the public domain to HTTPS (301)
+    host = (request.headers.get("host") or "").split(":")[0].lower()
+    forwarded_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if host == "colouring.faleiro.uk" and forwarded_proto == "http":
+        https_url = str(request.url.replace(scheme="https"))
+        return RedirectResponse(url=https_url, status_code=301)
+
     path = request.url.path
     ua = request.headers.get("user-agent", "")
     ip = get_client_ip(request)
 
-    # 1. Honeypot trap endpoints: flag IP and serve harmless decoy (never real data)
+    # 1a. Sensitive probe paths always return clean 404 (never trap shared NAT IPs during security scans)
+    if path in SENSITIVE_404_PATHS or path.startswith("/.git/"):
+        return Response(status_code=404, content="Not Found")
+
+    # 1b. Honeypot trap endpoints: flag IP and serve harmless decoy (never real data)
     if path in HONEYPOT_PATHS or path.startswith("/honey/"):
         if path in HONEYPOT_PATHS:
             trap_ip(ip, path, ua)
@@ -60,10 +84,11 @@ async def anti_scraper_and_security_headers(request: Request, call_next):
             return JSONResponse(content=build_decoy_json(), headers={"X-Robots-Tag": "noindex, noai"})
         return HTMLResponse(content=build_decoy_html(), headers={"X-Robots-Tag": "noindex, nofollow, noai, noimageai"})
 
-    # 2. Known AI training crawlers, bulk site rippers, or previously honeypot-trapped IPs
-    #    (Always keep /robots.txt, /privacy, /terms, /cookies accessible)
+    # 2. Known AI training crawlers, bulk site rippers, or previously honeypot-trapped non-browser clients
+    #    (Always keep /robots.txt, /privacy, /terms, /cookies accessible; never divert real browsers on shared NAT)
+    is_real_browser = bool(request.headers.get("sec-fetch-mode") or request.headers.get("sec-fetch-dest"))
     if path not in ("/robots.txt", "/privacy", "/terms", "/cookies", "/api/health"):
-        if is_blocked_scraper(ua) or is_ip_trapped(ip):
+        if is_blocked_scraper(ua) or (is_ip_trapped(ip) and not is_real_browser):
             log_security_event("SCRAPER_DIVERTED", ip, path, ua)
             if path.startswith("/api/"):
                 return JSONResponse(content=build_decoy_json(), headers={"X-Robots-Tag": "noindex, noai"})
@@ -88,6 +113,7 @@ async def anti_scraper_and_security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
     response.headers["X-Robots-Tag"] = "noai, noimageai"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self'; "
@@ -98,6 +124,8 @@ async def anti_scraper_and_security_headers(request: Request, call_next):
         "font-src 'self' data:; "
         "manifest-src 'self'; "
         "worker-src 'self'; "
+        "object-src 'none'; "
+        "form-action 'self'; "
         "frame-ancestors 'none'; "
         "base-uri 'self';"
     )
@@ -334,8 +362,9 @@ def get_catalog_disabled(request: Request):
 def get_asset(filename: str):
     if "/" in filename or "\\" in filename or ".." in filename:
         raise HTTPException(status_code=400, detail="Invalid filename")
-    path = ASSETS_DIR / filename
-    if not path.exists() or not path.is_file():
+    assets_root = ASSETS_DIR.resolve()
+    path = (assets_root / filename).resolve()
+    if not path.is_relative_to(assets_root) or not path.exists() or not path.is_file():
         raise HTTPException(status_code=404, detail="Asset not found")
     return FileResponse(
         path,
@@ -457,7 +486,10 @@ def _inject_route_seo(raw_html: str, full_path: str) -> str:
 
     extra_head = (
         f'<meta name="keywords" content="{esc_kw}" />\n    '
-        + "\n    ".join(f'<script type="application/ld+json">{json.dumps(ld)}</script>' for ld in extra_ld)
+        + "\n    ".join(
+            f'<script type="application/ld+json">{json.dumps(ld).replace("</", "<\\/")}</script>'
+            for ld in extra_ld
+        )
         + "\n  </head>"
     )
     out = out.replace("</head>", extra_head, 1)
@@ -471,7 +503,7 @@ def serve_spa(full_path: str):
 
     target = (FRONTEND_DIST / full_path).resolve()
     dist_root = FRONTEND_DIST.resolve()
-    if full_path and target.is_file() and str(target).startswith(str(dist_root)):
+    if full_path and target.is_file() and target.is_relative_to(dist_root):
         headers = {}
         if full_path.startswith("assets/"):
             headers["Cache-Control"] = "public, max-age=31536000, immutable"

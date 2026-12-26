@@ -7,12 +7,18 @@ const SOUND_MUTE_KEY = 'snugpaint_sound_muted';
 const VOICE_ENABLED_KEY = 'snugpaint_voice_enabled';
 let sharedAudioCtx: AudioContext | null = null;
 let sharedNoiseBuffer: AudioBuffer | null = null;
-let iosAudioSessionPrimed = false;
+let iosKeepAliveAudio: HTMLAudioElement | null = null;
+let iosKeepAliveActive = false;
 let sharedVoiceAudio: HTMLAudioElement | null = null;
-// Tiny 44-byte silent WAV data URI — playing once on an iOS user gesture switches iOS WebKit's
-// AVAudioSession to playback so Web Audio works on iPhone even when the side mute switch is ON.
-const SILENT_WAV_DATA_URI =
-  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
+  );
+}
 
 function setIosPlaybackAudioSession(): void {
   try {
@@ -22,6 +28,55 @@ function setIosPlaybackAudioSession(): void {
     }
   } catch {
     // Ignore on browsers without navigator.audioSession
+  }
+}
+
+/**
+ * Starts a silent 1-second looping <audio playsinline> channel on iOS/iPadOS (Safari & Chrome WKWebView).
+ * iOS routes Web Audio (AudioContext) through the 'ambient' session, which is muted by the iPhone
+ * hardware silent switch unless an HTML <audio> element holds the 'playback' audio session active.
+ * Automatically paused when muted or when the page is backgrounded.
+ */
+function ensureIosPlaybackKeepAlive(): void {
+  if (mutedState || !isIosDevice() || typeof window === 'undefined' || typeof Audio === 'undefined') return;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  if (iosKeepAliveActive && iosKeepAliveAudio && !iosKeepAliveAudio.paused) return;
+
+  try {
+    if (!iosKeepAliveAudio) {
+      const el = new Audio('/audio/silent.wav');
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = 0.01;
+      el.setAttribute('playsinline', 'true');
+      el.setAttribute('webkit-playsinline', 'true');
+      iosKeepAliveAudio = el;
+    }
+    const p = iosKeepAliveAudio.play();
+    if (p && typeof p.then === 'function') {
+      void p
+        .then(() => {
+          iosKeepAliveActive = true;
+        })
+        .catch(() => {
+          iosKeepAliveActive = false;
+        });
+    } else {
+      iosKeepAliveActive = true;
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+function pauseIosPlaybackKeepAlive(): void {
+  iosKeepAliveActive = false;
+  if (iosKeepAliveAudio) {
+    try {
+      iosKeepAliveAudio.pause();
+    } catch {
+      // Ignore
+    }
   }
 }
 
@@ -64,6 +119,7 @@ export function setSoundMuted(muted: boolean): void {
   }
   if (muted && typeof window !== 'undefined') {
     stopActiveVoiceClip();
+    pauseIosPlaybackKeepAlive();
     try {
       (window as unknown as { SnugPaintNative?: { stopSpeaking?: () => void } }).SnugPaintNative?.stopSpeaking?.();
     } catch {
@@ -418,29 +474,7 @@ function speakColourFallback(name: string): void {
 function unlockAudioForSafari(): void {
   if (mutedState || typeof window === 'undefined') return;
   setIosPlaybackAudioSession();
-
-  // Prime iOS playback channel via a 1-time silent <audio> play on first real gesture
-  if (!iosAudioSessionPrimed) {
-    try {
-      const primer = new Audio(SILENT_WAV_DATA_URI);
-      primer.setAttribute('playsinline', 'true');
-      primer.setAttribute('webkit-playsinline', 'true');
-      const p = primer.play();
-      if (p && typeof p.then === 'function') {
-        void p
-          .then(() => {
-            iosAudioSessionPrimed = true;
-          })
-          .catch(() => {
-            // Will retry on next gesture (e.g. touchend/click)
-          });
-      } else {
-        iosAudioSessionPrimed = true;
-      }
-    } catch {
-      // Ignore
-    }
-  }
+  ensureIosPlaybackKeepAlive();
 
   try {
     const AudioCtx =
@@ -476,11 +510,13 @@ if (typeof window !== 'undefined') {
   for (const evt of gestureEvents) {
     window.addEventListener(evt, unlockAudioForSafari, { capture: true, passive: true });
   }
-  // Recover from iOS 'interrupted' AudioContext state when returning from background/lock screen
+  // Pause silent iOS playback channel when backgrounded; recover AudioContext when returning
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && sharedAudioCtx && !mutedState) {
+    if (document.visibilityState === 'hidden') {
+      pauseIosPlaybackKeepAlive();
+    } else if (document.visibilityState === 'visible' && !mutedState) {
       setIosPlaybackAudioSession();
-      if (sharedAudioCtx.state !== 'running') {
+      if (sharedAudioCtx && sharedAudioCtx.state !== 'running') {
         void sharedAudioCtx.resume();
       }
     }
@@ -490,6 +526,7 @@ if (typeof window !== 'undefined') {
 function getAudioContext(): AudioContext | null {
   if (mutedState) return null;
   setIosPlaybackAudioSession();
+  ensureIosPlaybackKeepAlive();
   try {
     const AudioCtx =
       window.AudioContext ||

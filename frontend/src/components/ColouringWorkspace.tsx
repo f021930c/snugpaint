@@ -701,9 +701,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
 
   return (
     <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#EAF6FF] safe-top safe-bottom safe-left safe-right">
-      {/* Top Action Bar */}
-      <header className="shrink-0 flex items-center justify-between gap-1 sm:gap-2 px-2 sm:px-4 py-2 bg-white border-b border-[#DCEBFA] shadow-xs z-20">
-        <div className="flex items-center gap-1 sm:gap-2">
+      {/* Top Action Bar: Back stands separately on the left beside 2 centered rows on mobile; 1 sleek row on sm+ */}
+      <header className="shrink-0 flex items-center gap-2.5 sm:gap-2 px-2.5 sm:px-4 py-2 bg-white border-b border-[#DCEBFA] shadow-xs z-20">
+        <div className="shrink-0">
           <CuteBackButton
             size="sm"
             ariaLabel="Back to gallery"
@@ -713,134 +713,141 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
               onBack();
             }}
           />
-
-          <CuteHistoryButton
-            kind="undo"
-            disabled={!canUndo}
-            onClick={() => {
-              playCuteClickSound();
-              if (engineRef.current?.undo()) {
-                scheduleSave();
-              }
-            }}
-          />
-
-          <CuteHistoryButton
-            kind="redo"
-            disabled={!canRedo}
-            onClick={() => {
-              playCuteClickSound();
-              if (engineRef.current?.redo()) {
-                scheduleSave();
-              }
-            }}
-          />
         </div>
 
-        {/* Zoom Controls */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              playCuteClickSound();
-              setZoom((z) => Math.max(1, Number((z - 0.35).toFixed(2))));
-            }}
-            disabled={zoom <= 1}
-            aria-label="Zoom out"
-            className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
-          >
-            <ZoomOut className="h-4 w-4 sm:h-5 sm:w-5" />
-          </button>
-          {zoom > 1 && (
+        <div className="flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-y-2 sm:gap-2">
+          {/* Mobile Row 1: Undo/Redo + Zoom (dissolves cleanly into left + center groups on sm+) */}
+          <div className="flex items-center justify-center gap-2 sm:contents">
+            <div className="flex items-center justify-center gap-2">
+              <CuteHistoryButton
+                kind="undo"
+                disabled={!canUndo}
+                onClick={() => {
+                  playCuteClickSound();
+                  if (engineRef.current?.undo()) {
+                    scheduleSave();
+                  }
+                }}
+              />
+
+              <CuteHistoryButton
+                kind="redo"
+                disabled={!canRedo}
+                onClick={() => {
+                  playCuteClickSound();
+                  if (engineRef.current?.redo()) {
+                    scheduleSave();
+                  }
+                }}
+              />
+            </div>
+
+            {/* Zoom Controls */}
+            <div className="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playCuteClickSound();
+                  setZoom((z) => Math.max(1, Number((z - 0.35).toFixed(2))));
+                }}
+                disabled={zoom <= 1}
+                aria-label="Zoom out"
+                className="flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
+              >
+                <ZoomOut className="h-5 w-5 md:h-6 md:w-6" />
+              </button>
+              {zoom > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playCuteClickSound();
+                    resetZoom();
+                  }}
+                  aria-label="Reset zoom"
+                  className="flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800 active:scale-95"
+                >
+                  <RotateCcw className="h-5 w-5 md:h-6 md:w-6" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playCuteClickSound();
+                  setZoom((z) => Math.min(4, Number((z + 0.35).toFixed(2))));
+                }}
+                disabled={zoom >= 4}
+                aria-label="Zoom in"
+                className="flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
+              >
+                <ZoomIn className="h-5 w-5 md:h-6 md:w-6" />
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Row 2 (Right group on sm+): Sound, Peek, Clear, Print, Save */}
+          <div className="flex items-center justify-center gap-2">
+            <SoundToggleButton compact />
+            {referenceSrc && (
+              <button
+                type="button"
+                onClick={() => {
+                  playCuteClickSound();
+                  setShowPeek((v) => !v);
+                }}
+                aria-label="Toggle colour reference hint"
+                data-testid="peek-btn"
+                className={`flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl shadow-xs active:scale-95 ${
+                  showPeek ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700'
+                }`}
+              >
+                {showPeek ? <EyeOff className="h-5 w-5 md:h-6 md:w-6" /> : <Eye className="h-5 w-5 md:h-6 md:w-6" />}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
-                playCuteClickSound();
-                resetZoom();
+                setTrashAnim(true);
+                playTrashLidPop();
+                window.setTimeout(() => setTrashAnim(false), 550);
+                setConfirmClear(true);
               }}
-              aria-label="Reset zoom"
-              className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-800 active:scale-95"
-            >
-              <RotateCcw className="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              playCuteClickSound();
-              setZoom((z) => Math.min(4, Number((z + 0.35).toFixed(2))));
-            }}
-            disabled={zoom >= 4}
-            aria-label="Zoom in"
-            className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700 disabled:opacity-35 active:scale-95"
-          >
-            <ZoomIn className="h-4 w-4 sm:h-5 sm:w-5" />
-          </button>
-        </div>
-
-        {/* Peek, Sound, Clear, Print, Save */}
-        <div className="flex items-center gap-1 sm:gap-2">
-          <SoundToggleButton compact />
-          {referenceSrc && (
-            <button
-              type="button"
-              onClick={() => {
-                playCuteClickSound();
-                setShowPeek((v) => !v);
-              }}
-              aria-label="Toggle colour reference hint"
-              data-testid="peek-btn"
-              className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl shadow-xs active:scale-95 ${
-                showPeek ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700'
+              aria-label="Clear page"
+              title="Clear page"
+              data-testid="clear-btn"
+              className={`group flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-rose-500 hover:via-pink-500 hover:to-orange-400 hover:text-white hover:shadow-md active:translate-y-0 active:scale-90 ${
+                trashAnim ? 'animate-snug-trash bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 text-white shadow-md' : ''
               }`}
             >
-              {showPeek ? <EyeOff className="h-5 w-5 sm:h-6 sm:w-6" /> : <Eye className="h-5 w-5 sm:h-6 sm:w-6" />}
+              <CuteTrashIcon open={trashAnim} />
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setTrashAnim(true);
-              playTrashLidPop();
-              window.setTimeout(() => setTrashAnim(false), 550);
-              setConfirmClear(true);
-            }}
-            aria-label="Clear page"
-            title="Clear page"
-            data-testid="clear-btn"
-            className={`group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-rose-500 hover:via-pink-500 hover:to-orange-400 hover:text-white hover:shadow-md active:translate-y-0 active:scale-90 ${
-              trashAnim ? 'animate-snug-trash bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 text-white shadow-md' : ''
-            }`}
-          >
-            <CuteTrashIcon open={trashAnim} />
-          </button>
+            <button
+              type="button"
+              onClick={() => void handlePrint()}
+              aria-label="Print colouring page"
+              title="Print page"
+              data-testid="print-btn"
+              className={`group flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-indigo-500 hover:via-violet-500 hover:to-sky-500 hover:text-white hover:shadow-md active:translate-y-0 active:scale-90 ${
+                printingAnim ? 'animate-snug-print bg-gradient-to-br from-indigo-500 via-violet-500 to-sky-500 text-white shadow-md' : ''
+              }`}
+            >
+              <CutePrinterIcon rolling={printingAnim} />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => void handlePrint()}
-            aria-label="Print colouring page"
-            title="Print page"
-            data-testid="print-btn"
-            className={`group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-indigo-500 hover:via-violet-500 hover:to-sky-500 hover:text-white hover:shadow-md active:translate-y-0 active:scale-90 ${
-              printingAnim ? 'animate-snug-print bg-gradient-to-br from-indigo-500 via-violet-500 to-sky-500 text-white shadow-md' : ''
-            }`}
-          >
-            <CutePrinterIcon rolling={printingAnim} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleExportPng()}
-            aria-label="Save picture as PNG"
-            title="Save picture"
-            data-testid="export-btn"
-            className={`group flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-emerald-400 hover:via-teal-500 hover:to-sky-500 hover:shadow-md active:translate-y-0 active:scale-90 ${
-              downloadAnim ? 'animate-snug-download bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 shadow-md' : ''
-            }`}
-          >
-            <CuteDownloadIcon dropping={downloadAnim} />
-          </button>
+            <button
+              type="button"
+              onClick={() => void handleExportPng()}
+              aria-label="Save picture as PNG"
+              title="Save picture"
+              data-testid="export-btn"
+              className={`group flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-gradient-to-br hover:from-emerald-400 hover:via-teal-500 hover:to-sky-500 hover:shadow-md active:translate-y-0 active:scale-90 ${
+                downloadAnim ? 'animate-snug-download bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 shadow-md' : ''
+              }`}
+            >
+              <CuteDownloadIcon dropping={downloadAnim} />
+            </button>
+          </div>
         </div>
       </header>
 

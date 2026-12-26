@@ -72,6 +72,10 @@ HONEYPOT_PATHS = {
     "/source-map.json",
     "/wp-admin",
     "/wp-login.php",
+}
+
+# Sensitive probe paths that should always return 404 without poisoning a shared NAT IP
+SENSITIVE_404_PATHS = {
     "/.env",
     "/.git/config",
 }
