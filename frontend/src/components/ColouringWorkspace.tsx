@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   Eye,
@@ -27,13 +27,18 @@ import {
   speakColourName,
   toggleVoiceEnabled,
 } from '../engine/sounds';
-import { RainbowColourPicker } from './RainbowColourPicker';
-import { CelebrationBurst } from './CelebrationBurst';
 import { CuteToolIcon, TOOL_VISUAL_META, spawnToolParticles } from './CuteToolIcons';
 import { SnugPaintLoader } from './SnugPaintLoader';
 import { CuteBackButton, CuteHistoryButton, PopupHeaderStars, PopupRainbowBar, SoundToggleButton } from './PopupChrome';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { deleteDrawingProgress, loadDrawingProgress, saveDrawingProgress } from '../storage/db';
+
+const RainbowColourPicker = lazy(() =>
+  import('./RainbowColourPicker').then((m) => ({ default: m.RainbowColourPicker })),
+);
+const CelebrationBurst = lazy(() =>
+  import('./CelebrationBurst').then((m) => ({ default: m.CelebrationBurst })),
+);
 
 interface ColouringWorkspaceProps {
   page: PageItem;
@@ -1159,22 +1164,24 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
         </aside>
       </div>
 
-      {showCelebration && (
-        <CelebrationBurst title={page.title} onClose={() => setShowCelebration(false)} />
-      )}
+      <Suspense fallback={null}>
+        {showCelebration && (
+          <CelebrationBurst title={page.title} onClose={() => setShowCelebration(false)} />
+        )}
 
-      {showRainbowPicker && (
-        <RainbowColourPicker
-          initialHex={color}
-          onSelect={(hex) => {
-            speakColourName('Custom colour selected');
-            setColor(hex);
-            if (tool === 'eraser' || tool === 'rainbow') setTool('bucket');
-            setShowRainbowPicker(false);
-          }}
-          onClose={() => setShowRainbowPicker(false)}
-        />
-      )}
+        {showRainbowPicker && (
+          <RainbowColourPicker
+            initialHex={color}
+            onSelect={(hex) => {
+              speakColourName('Custom colour selected');
+              setColor(hex);
+              if (tool === 'eraser' || tool === 'rainbow') setTool('bucket');
+              setShowRainbowPicker(false);
+            }}
+            onClose={() => setShowRainbowPicker(false)}
+          />
+        )}
+      </Suspense>
 
       {/* Kid-Friendly Visual Clear Confirmation Modal (still 1-tap Undoable!) */}
       {confirmClear && (

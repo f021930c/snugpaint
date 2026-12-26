@@ -6,9 +6,17 @@ import {
 import type { Book, PageItem, SavedArtItem, SyncState } from '../types';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { loadDrawingPreview } from '../storage/db';
-import { playCuteClickSound } from '../engine/sounds';
+import { isIosDevice as detectIosDevice, playCuteClickSound } from '../engine/sounds';
 import { SnugPaintLoader } from './SnugPaintLoader';
-import { CuteBackButton, FourPointStar, PopupHeaderStars, PopupRainbowBar, SnugSwirlSvg, SoundToggleButton } from './PopupChrome';
+import {
+  CuteBackButton,
+  FourPointStar,
+  PopupHeaderStars,
+  PopupRainbowBar,
+  SnugSwirlSvg,
+  SoundToggleButton,
+  spawnSparkleBurst,
+} from './PopupChrome';
 
 interface HomeViewProps {
   books: Book[];
@@ -170,39 +178,7 @@ function PageCard({
   );
 }
 
-const REFRESH_SPARKLES = ['#FACC15', '#F97316', '#16A34A', '#2563EB', '#38BDF8'];
-
-function burstRefreshSparkles(btn: HTMLElement) {
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
-  }
-  const rect = btn.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-    const dist = 42 + Math.random() * 22;
-
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('width', '14');
-    svg.setAttribute('height', '14');
-    svg.classList.add('snug-click-sparkle');
-    svg.style.left = `${cx - 7}px`;
-    svg.style.top = `${cy - 7}px`;
-    svg.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-    svg.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
-
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z');
-    path.setAttribute('fill', REFRESH_SPARKLES[i % REFRESH_SPARKLES.length]);
-    svg.appendChild(path);
-
-    document.body.appendChild(svg);
-    window.setTimeout(() => svg.remove(), 560);
-  }
-}
+const burstRefreshSparkles = (btn: HTMLElement) => spawnSparkleBurst(btn, 8, 42, 22);
 
 function MyArtCard({
   item,
@@ -465,10 +441,7 @@ export function HomeView({
       : false,
   );
   const uaStr = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
-  const isIosDevice =
-    typeof navigator !== 'undefined' &&
-    (/iPad|iPhone|iPod/.test(uaStr) ||
-      (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1));
+  const isIosDevice = detectIosDevice();
   const isAndroidDevice = /Android/i.test(uaStr);
   const isMobileBrowser = isIosDevice || isAndroidDevice;
   const showAndroidAppPill = isAndroidDevice && !isNativeAndroidApp;

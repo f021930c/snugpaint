@@ -9,15 +9,20 @@ import {
 
 const SPARKLE_COLORS = ['#FACC15', '#2563EB', '#22C55E', '#38BDF8', '#F97316'];
 
-function burstSparkles(el: HTMLButtonElement | null) {
+export function spawnSparkleBurst(
+  el: HTMLElement | null,
+  count = 8,
+  minDist = 32,
+  extraDist = 20,
+) {
   if (!el || typeof document === 'undefined') return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const rect = el.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
-    const dist = 32 + Math.random() * 20;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    const dist = minDist + Math.random() * extraDist;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('width', '14');
@@ -35,6 +40,8 @@ function burstSparkles(el: HTMLButtonElement | null) {
     window.setTimeout(() => svg.remove(), 580);
   }
 }
+
+const burstSparkles = spawnSparkleBurst;
 
 interface CuteBackButtonProps {
   onClick: () => void | Promise<void>;

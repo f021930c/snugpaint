@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.29` (GitHub Release `v0.0.29` — 14 categories / **257 globally unique studio drawings**, 3 new illustrations across *Clothes & Style* and *ABC & Numbers* + `vibe-check` 20/21 security hardening + iOS Web Audio silent-switch fix + crisp Pen stroke + responsive left-anchored Back & 44px 2-row mobile top bar + platform-aware `Add to Home` / `Add to Desktop` & visual iOS install guide, signed `SnugPaint-0.0.29.apk` & `.aab`)  
+**Current Version:** `0.0.30` (GitHub Release `v0.0.30` — 14 categories / **267 globally unique studio drawings**, 10 brand-new illustrations across *Cartoons & Superheroes*, *Holidays & Parties*, *Sports & Games*, *ABC & Numbers*, and *Community Helpers* + 74% lighter PWA payload via asset/audio optimization, `React.lazy()` code-splitting & helper deduplication, signed `SnugPaint-0.0.30.apk` & `.aab`)  
 **Last Updated:** 2026-12-26
 
 ## Locked Identity (NEVER Change in Future Updates)

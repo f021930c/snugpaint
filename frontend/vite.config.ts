@@ -72,7 +72,7 @@ export default defineConfig({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3,wav}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,wav}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
           /^\/api\//,
@@ -94,6 +94,17 @@ export default defineConfig({
               },
             },
           },
+          {
+            urlPattern: /^\/audio\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'colour-voices-v1',
+              expiration: {
+                maxEntries: 40,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
         ],
       },
     }),
@@ -106,5 +117,12 @@ export default defineConfig({
   build: {
     target: 'es2020',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+        },
+      },
+    },
   },
 });

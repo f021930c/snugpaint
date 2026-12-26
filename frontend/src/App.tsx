@@ -1,17 +1,42 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Book, PageItem, SavedArtItem, SyncState } from './types';
 import { getLocalCatalog, getSavedDrawingIds, getSavedDrawingsMeta, requestPersistentStorage } from './storage/db';
 import { ensurePageCached, syncBookPages, syncBooks } from './storage/sync';
 import { HomeView } from './components/HomeView';
-import { ColouringWorkspace } from './components/ColouringWorkspace';
-import { LegalModal, type LegalTab } from './components/LegalModal';
-import { ParentGateModal } from './components/ParentGateModal';
-import { ParentsHubModal } from './components/ParentsHubModal';
-import {
-  CookieConsentModal,
-  hasParentCookieConsent,
-  saveParentCookieConsent,
-} from './components/CookieConsentModal';
+import { SnugPaintLoader } from './components/SnugPaintLoader';
+import type { LegalTab } from './components/LegalModal';
+
+const ColouringWorkspace = lazy(() =>
+  import('./components/ColouringWorkspace').then((m) => ({ default: m.ColouringWorkspace })),
+);
+const LegalModal = lazy(() =>
+  import('./components/LegalModal').then((m) => ({ default: m.LegalModal })),
+);
+const ParentGateModal = lazy(() =>
+  import('./components/ParentGateModal').then((m) => ({ default: m.ParentGateModal })),
+);
+const ParentsHubModal = lazy(() =>
+  import('./components/ParentsHubModal').then((m) => ({ default: m.ParentsHubModal })),
+);
+const CookieConsentModal = lazy(() =>
+  import('./components/CookieConsentModal').then((m) => ({ default: m.CookieConsentModal })),
+);
+
+const COOKIE_CONSENT_KEY = 'snugpaint_parent_cookie_consent_v1';
+function hasParentCookieConsent(): boolean {
+  try {
+    return localStorage.getItem(COOKIE_CONSENT_KEY) === 'accepted';
+  } catch {
+    return false;
+  }
+}
+function saveParentCookieConsent(): void {
+  try {
+    localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted');
+  } catch {
+    // Ignore private-mode storage restrictions
+  }
+}
 
 function parseLegalRoute(pathname: string): LegalTab | null {
   const clean = pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
@@ -366,7 +391,7 @@ export function App() {
 
   if (activePage) {
     return (
-      <>
+      <Suspense fallback={<div className="h-dvh w-screen"><SnugPaintLoader /></div>}>
         <ColouringWorkspace
           page={activePage}
           onBack={handleBackFromWorkspace}
@@ -388,7 +413,7 @@ export function App() {
             onClose={() => setShowLegal(false)}
           />
         )}
-      </>
+      </Suspense>
     );
   }
 
@@ -418,48 +443,50 @@ export function App() {
           setShowLegal(true);
         }}
       />
-      {showParentGate && (
-        <ParentGateModal
-          onUnlocked={() => {
-            parentUnlockedUntilRef.current = Date.now() + 5 * 60 * 1000;
-            setShowParentGate(false);
-            setShowParentsHub(true);
-          }}
-          onClose={() => setShowParentGate(false)}
-        />
-      )}
-      {showParentsHub && (
-        <ParentsHubModal
-          savedCount={savedDrawingIds.size}
-          totalPagesCount={books.reduce((sum, b) => sum + (b.pageCount || 0), 0)}
-          onDrawingsChanged={() => void handleDrawingsChanged()}
-          onOpenLegalTab={(tab) => {
-            setLegalInitialTab(tab);
-            setShowLegal(true);
-          }}
-          onClose={() => setShowParentsHub(false)}
-        />
-      )}
-      {showCookieConsent && (
-        <CookieConsentModal
-          onAccept={handleAcceptCookieConsent}
-          onViewPolicy={() => {
-            setLegalInitialTab('data');
-            setShowLegal(true);
-          }}
-        />
-      )}
-      {showLegal && (
-        <LegalModal
-          initialTab={legalInitialTab}
-          onClose={() => {
-            setShowLegal(false);
-            if (parseLegalRoute(window.location.pathname)) {
-              window.history.replaceState(null, '', '/');
-            }
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showParentGate && (
+          <ParentGateModal
+            onUnlocked={() => {
+              parentUnlockedUntilRef.current = Date.now() + 5 * 60 * 1000;
+              setShowParentGate(false);
+              setShowParentsHub(true);
+            }}
+            onClose={() => setShowParentGate(false)}
+          />
+        )}
+        {showParentsHub && (
+          <ParentsHubModal
+            savedCount={savedDrawingIds.size}
+            totalPagesCount={books.reduce((sum, b) => sum + (b.pageCount || 0), 0)}
+            onDrawingsChanged={() => void handleDrawingsChanged()}
+            onOpenLegalTab={(tab) => {
+              setLegalInitialTab(tab);
+              setShowLegal(true);
+            }}
+            onClose={() => setShowParentsHub(false)}
+          />
+        )}
+        {showCookieConsent && (
+          <CookieConsentModal
+            onAccept={handleAcceptCookieConsent}
+            onViewPolicy={() => {
+              setLegalInitialTab('data');
+              setShowLegal(true);
+            }}
+          />
+        )}
+        {showLegal && (
+          <LegalModal
+            initialTab={legalInitialTab}
+            onClose={() => {
+              setShowLegal(false);
+              if (parseLegalRoute(window.location.pathname)) {
+                window.history.replaceState(null, '', '/');
+              }
+            }}
+          />
+        )}
+      </Suspense>
     </>
   );
 }

@@ -166,7 +166,7 @@ for (const vp of VIEWPORTS) {
 test('server-side SEO URLs, dynamic sitemap.xml, version endpoint & offline reload', async ({ page, context, request }) => {
   const verRes = await request.get('/api/version');
   expect(verRes.status()).toBe(200);
-  expect((await verRes.json()).version).toBe('0.0.29');
+  expect((await verRes.json()).version).toBe('0.0.30');
 
   for (const legalPath of ['/privacy', '/terms', '/cookies']) {
     const lr = await request.get(legalPath);

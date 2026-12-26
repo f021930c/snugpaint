@@ -11,7 +11,7 @@ let iosKeepAliveAudio: HTMLAudioElement | null = null;
 let iosKeepAliveActive = false;
 let sharedVoiceAudio: HTMLAudioElement | null = null;
 
-function isIosDevice(): boolean {
+export function isIosDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent || '';
   return (
