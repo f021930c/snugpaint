@@ -2,7 +2,7 @@
 
 **App Name:** SnugPaint (`uk.faleiro.snugpaint`)  
 **GitHub Repository:** `https://github.com/f021930c/snugpaint` (Public)  
-**Current Version:** `0.0.27` (GitHub Release `v0.0.27` — Sky Blue 3D Website Footer with original SnugPaint wordmark & working links, Kid-Proof Parent Gate & 1-Tap `.snugpaint` Backup/Restore in Parents Corner, "Stay Inside the Lines" GPU region-clipping mode with zero-scroll mobile toolbars, Ages 3+ inclusive copy, 17 precached offline London-lady colour voice MP3s + iOS Safari / Chrome on iOS silent-switch & Web Audio playback fixes + native Android UK TTS bridge, mobile Save Celebration Burst fix, signed `SnugPaint-0.0.27.apk` & `.aab`)  
+**Current Version:** `0.0.28` (GitHub Release `v0.0.28` — 14 categories / **254 globally unique studio drawings**, added 5 new illustrations across *ABC & Numbers*, *Community Helpers*, and *Clothes & Style* with full per-page SEO & `/var/log/snugpaint/illustrations.log` audit, signed `SnugPaint-0.0.28.apk` & `.aab`)  
 **Last Updated:** 2026-12-26
 
 ## Locked Identity (NEVER Change in Future Updates)
