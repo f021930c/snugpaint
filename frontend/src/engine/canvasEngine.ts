@@ -1,5 +1,5 @@
 import type { StickerId, ToolId } from '../types';
-import { buildLineArtMask, scanlineFloodFill } from './floodFill';
+import { buildLineArtMask, computeRegionMask, scanlineFloodFill } from './floodFill';
 import { hexToRgba } from './palette';
 import { drawStickerOnCanvas } from './stickers';
 
@@ -39,6 +39,11 @@ export class ColouringEngine {
   private color = '#EF4444';
   private brushRadius = 18;
   private stickerId: StickerId = 'star';
+  private stayInsideLines = false;
+  private strokeHasRegionClip = false;
+  private baseStrokeCanvas: HTMLCanvasElement | null = null;
+  private strokeCanvas: HTMLCanvasElement | null = null;
+  private regionMaskCanvas: HTMLCanvasElement | null = null;
   private callbacks: EngineCallbacks;
 
   constructor(
@@ -92,6 +97,28 @@ export class ColouringEngine {
 
   setSticker(id: StickerId) {
     this.stickerId = id;
+  }
+
+  setStayInsideLines(enabled: boolean) {
+    this.stayInsideLines = enabled;
+  }
+
+  private ensureClipCanvases() {
+    if (!this.baseStrokeCanvas) {
+      this.baseStrokeCanvas = document.createElement('canvas');
+      this.baseStrokeCanvas.width = this.width;
+      this.baseStrokeCanvas.height = this.height;
+    }
+    if (!this.strokeCanvas) {
+      this.strokeCanvas = document.createElement('canvas');
+      this.strokeCanvas.width = this.width;
+      this.strokeCanvas.height = this.height;
+    }
+    if (!this.regionMaskCanvas) {
+      this.regionMaskCanvas = document.createElement('canvas');
+      this.regionMaskCanvas.width = this.width;
+      this.regionMaskCanvas.height = this.height;
+    }
   }
 
   async restoreFromBlob(blob: Blob): Promise<void> {
@@ -149,6 +176,43 @@ export class ColouringEngine {
     this.isDrawing = true;
     this.lastX = x;
     this.lastY = y;
+    this.strokeHasRegionClip = false;
+
+    // "Stay Inside the Lines" mode: clip freehand strokes to the enclosed region where the finger/stylus started!
+    if (this.stayInsideLines && this.tool !== 'eraser') {
+      const mask = computeRegionMask(this.lineArtMask, this.width, this.height, x, y);
+      if (mask) {
+        this.ensureClipCanvases();
+        const baseCtx = this.baseStrokeCanvas!.getContext('2d');
+        const strokeCtx = this.strokeCanvas!.getContext('2d');
+        const maskCtx = this.regionMaskCanvas!.getContext('2d');
+        if (baseCtx && strokeCtx && maskCtx) {
+          baseCtx.clearRect(0, 0, this.width, this.height);
+          baseCtx.drawImage(this.colorCanvas, 0, 0);
+          strokeCtx.clearRect(0, 0, this.width, this.height);
+
+          const imgData = maskCtx.createImageData(this.width, this.height);
+          const d = imgData.data;
+          for (let i = 0; i < mask.length; i++) {
+            if (mask[i]) {
+              const o = i << 2;
+              d[o] = 255;
+              d[o + 1] = 255;
+              d[o + 2] = 255;
+              d[o + 3] = 255;
+            }
+          }
+          maskCtx.putImageData(imgData, 0, 0);
+          this.strokeHasRegionClip = true;
+        }
+      } else {
+        // Finger landed directly on a black outline while Stay Inside the Lines is ON — ignore stroke
+        this.isDrawing = false;
+        this.activeStrokeBackup = null;
+        return;
+      }
+    }
+
     this.drawSegment(x, y, x + 0.01, y + 0.01, pressure);
   }
 
@@ -181,7 +245,33 @@ export class ColouringEngine {
   }
 
   private drawSegment(x0: number, y0: number, x1: number, y1: number, pressure: number): void {
-    const ctx = this.colorCtx;
+    const targetCtx =
+      this.strokeHasRegionClip && this.strokeCanvas
+        ? this.strokeCanvas.getContext('2d')!
+        : this.colorCtx;
+    this.paintSegmentOn(targetCtx, x0, y0, x1, y1, pressure);
+
+    if (this.strokeHasRegionClip && this.strokeCanvas && this.regionMaskCanvas && this.baseStrokeCanvas) {
+      const sCtx = this.strokeCanvas.getContext('2d')!;
+      sCtx.save();
+      sCtx.globalCompositeOperation = 'destination-in';
+      sCtx.drawImage(this.regionMaskCanvas, 0, 0);
+      sCtx.restore();
+
+      this.colorCtx.clearRect(0, 0, this.width, this.height);
+      this.colorCtx.drawImage(this.baseStrokeCanvas, 0, 0);
+      this.colorCtx.drawImage(this.strokeCanvas, 0, 0);
+    }
+  }
+
+  private paintSegmentOn(
+    ctx: CanvasRenderingContext2D,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    pressure: number,
+  ): void {
     const p = pressure > 0 ? Math.max(0.25, Math.min(1.4, pressure * 1.35)) : 1;
     const radius = this.tool === 'brush' ? this.brushRadius * p : this.brushRadius;
 

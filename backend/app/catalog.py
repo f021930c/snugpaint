@@ -102,7 +102,7 @@ def add_page(
     title: str,
     assets: Dict[str, Any],
     page_id: Optional[str] = None,
-    age_band: str = "3-7",
+    age_band: str = "3+",
 ) -> Dict[str, Any]:
     with _lock:
         cat = load_catalog()

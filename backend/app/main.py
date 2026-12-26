@@ -93,6 +93,7 @@ async def anti_scraper_and_security_headers(request: Request, call_next):
         "script-src 'self'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data: blob:; "
+        "media-src 'self' data: blob:; "
         "connect-src 'self'; "
         "font-src 'self' data:; "
         "manifest-src 'self'; "
@@ -212,7 +213,7 @@ def standalone_privacy():
         "Privacy Policy & Children's Privacy Notice",
         "/privacy",
         """<h1>Privacy Policy &amp; Children&rsquo;s Privacy Notice</h1>
-        <p>This Privacy Policy applies to the <strong>SnugPaint</strong> web application (<strong>https://colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>), designed for children aged 3&ndash;7 under parental or legal guardian supervision.</p>
+        <p>This Privacy Policy applies to the <strong>SnugPaint</strong> web application (<strong>https://colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>), designed for ages 3 and up, including children under parental or legal guardian supervision.</p>
         <ul>
           <li><strong>Zero Personal Data Collected:</strong> SnugPaint does not request, collect, store, sell, rent, or share names, email addresses, ages, photos, audio recordings, location data, advertising IDs, or any personally identifiable information (PII) from children or adults.</li>
           <li><strong>No Accounts, No Ads, No Third-Party Tracking SDKs:</strong> There is no registration, no advertising, no in-app purchases, no third-party analytics, no social media links, and no behavioural profiling.</li>
@@ -376,10 +377,10 @@ def _inject_route_seo(raw_html: str, full_path: str) -> str:
         title = page.get("seoTitle") or f"{page['title']} — Free {book['title']} Colouring Page for Kids | SnugPaint"
         desc = page.get("seoDescription") or (
             f"Colour {page['title']} online for free or print at home! Clean, ad-free "
-            f"{book['title'].lower()} colouring page for children aged 3 to 7 with finger touch and active stylus."
+            f"{book['title'].lower()} colouring page for ages 3 and up with finger touch and active stylus."
         )
         keywords = page.get("seoKeywords") or (
-            f"{page['title'].lower()} colouring page, free {book['title'].lower()} colouring pages, kids colouring ages 3-7, SnugPaint"
+            f"{page['title'].lower()} colouring page, free {book['title'].lower()} colouring pages, colouring ages 3+, SnugPaint"
         )
         canonical = f"{SITE_ORIGIN}/category/{book_id}/{page['id']}"
         og_image = f"{SITE_ORIGIN}{page['thumbUrl']}"
@@ -402,17 +403,17 @@ def _inject_route_seo(raw_html: str, full_path: str) -> str:
                 "contentUrl": f"{SITE_ORIGIN}{page['lineArtUrl']}",
                 "thumbnailUrl": og_image,
                 "isAccessibleForFree": True,
-                "typicalAgeRange": "3-7",
+                "typicalAgeRange": "3+",
                 "isFamilyFriendly": True,
             },
         ]
     else:
         title = book.get("seoTitle") or f"{book['title']} Colouring Pages — Free Kids Colouring Book | SnugPaint"
         desc = book.get("seoDescription") or (
-            f"Explore free, ad-free {book['title'].lower()} colouring pages for kids aged 3 to 7 on SnugPaint. "
+            f"Explore free, ad-free {book['title'].lower()} colouring pages for ages 3 and up on SnugPaint. "
             "Works offline on tablets, phones, and Android with finger touch and active stylus."
         )
-        keywords = f"{book['title'].lower()} colouring pages, free kids colouring book, ages 3-7, printable colouring, SnugPaint"
+        keywords = f"{book['title'].lower()} colouring pages, free colouring book, ages 3+, printable colouring, SnugPaint"
         canonical = f"{SITE_ORIGIN}/category/{book_id}"
         og_image = f"{SITE_ORIGIN}{book.get('coverUrl') or '/icon-512.png'}"
         extra_ld = [

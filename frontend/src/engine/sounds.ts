@@ -7,7 +7,35 @@ const SOUND_MUTE_KEY = 'snugpaint_sound_muted';
 const VOICE_ENABLED_KEY = 'snugpaint_voice_enabled';
 let sharedAudioCtx: AudioContext | null = null;
 let sharedNoiseBuffer: AudioBuffer | null = null;
-let safariUnlocked = false;
+let iosAudioSessionPrimed = false;
+let sharedVoiceAudio: HTMLAudioElement | null = null;
+// Tiny 44-byte silent WAV data URI — playing once on an iOS user gesture switches iOS WebKit's
+// AVAudioSession to playback so Web Audio works on iPhone even when the side mute switch is ON.
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+function setIosPlaybackAudioSession(): void {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession && nav.audioSession.type !== 'playback') {
+      nav.audioSession.type = 'playback';
+    }
+  } catch {
+    // Ignore on browsers without navigator.audioSession
+  }
+}
+
+function getSharedVoiceAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  if (!sharedVoiceAudio) {
+    const el = new Audio();
+    el.preload = 'auto';
+    el.setAttribute('playsinline', 'true');
+    el.setAttribute('webkit-playsinline', 'true');
+    sharedVoiceAudio = el;
+  }
+  return sharedVoiceAudio;
+}
 let mutedState: boolean = (() => {
   try {
     return typeof localStorage !== 'undefined' && localStorage.getItem(SOUND_MUTE_KEY) === '1';
@@ -34,11 +62,19 @@ export function setSoundMuted(muted: boolean): void {
   } catch {
     // Ignore storage errors
   }
-  if (muted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  if (muted && typeof window !== 'undefined') {
+    stopActiveVoiceClip();
     try {
-      window.speechSynthesis.cancel();
+      (window as unknown as { SnugPaintNative?: { stopSpeaking?: () => void } }).SnugPaintNative?.stopSpeaking?.();
     } catch {
       // Ignore
+    }
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
     }
   }
 }
@@ -59,14 +95,122 @@ export function toggleVoiceEnabled(): boolean {
   } catch {
     // Ignore
   }
-  if (!voiceEnabledState && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  if (!voiceEnabledState && typeof window !== 'undefined') {
+    stopActiveVoiceClip();
     try {
-      window.speechSynthesis.cancel();
+      (window as unknown as { SnugPaintNative?: { stopSpeaking?: () => void } }).SnugPaintNative?.stopSpeaking?.();
+    } catch {
+      // Ignore
+    }
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+  }
+  return voiceEnabledState;
+}
+
+const COLOUR_AUDIO_SLUGS: Record<string, string> = {
+  'cherry red': 'cherry-red',
+  tangerine: 'tangerine',
+  'sunny yellow': 'sunny-yellow',
+  'lime green': 'lime-green',
+  'grass green': 'grass-green',
+  'mint teal': 'mint-teal',
+  'sky blue': 'sky-blue',
+  'ocean blue': 'ocean-blue',
+  'grape purple': 'grape-purple',
+  'bubblegum pink': 'bubblegum-pink',
+  peach: 'peach',
+  'teddy brown': 'teddy-brown',
+  'cloud white': 'cloud-white',
+  'midnight black': 'midnight-black',
+  'custom colour selected': 'custom-colour-selected',
+  'colour voice on': 'colour-voice-on',
+  'stay inside the lines': 'stay-inside-the-lines',
+};
+
+const decodedVoiceBuffers = new Map<string, AudioBuffer>();
+const pendingVoiceFetches = new Map<string, Promise<AudioBuffer | null>>();
+let activeVoiceSource: AudioBufferSourceNode | null = null;
+let activeHtmlAudio: HTMLAudioElement | null = null;
+let voicePlaybackToken = 0;
+
+function stopActiveVoiceClip(): void {
+  voicePlaybackToken += 1;
+  if (activeVoiceSource) {
+    try {
+      activeVoiceSource.stop();
+      activeVoiceSource.disconnect();
+    } catch {
+      // Ignore
+    }
+    activeVoiceSource = null;
+  }
+  if (sharedVoiceAudio) {
+    try {
+      sharedVoiceAudio.pause();
+      sharedVoiceAudio.currentTime = 0;
     } catch {
       // Ignore
     }
   }
-  return voiceEnabledState;
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+      activeHtmlAudio.currentTime = 0;
+    } catch {
+      // Ignore
+    }
+    activeHtmlAudio = null;
+  }
+}
+
+async function loadVoiceBuffer(ctx: AudioContext, slug: string): Promise<AudioBuffer | null> {
+  const cached = decodedVoiceBuffers.get(slug);
+  if (cached) return cached;
+  const inflight = pendingVoiceFetches.get(slug);
+  if (inflight) return inflight;
+
+  const task = (async () => {
+    try {
+      const res = await fetch(`/audio/colours/${slug}.mp3`, { cache: 'force-cache' });
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      const buf = await ctx.decodeAudioData(arr);
+      decodedVoiceBuffers.set(slug, buf);
+      return buf;
+    } catch {
+      return null;
+    } finally {
+      pendingVoiceFetches.delete(slug);
+    }
+  })();
+
+  pendingVoiceFetches.set(slug, task);
+  return task;
+}
+
+function playVoiceBufferNow(ctx: AudioContext, buf: AudioBuffer, token: number): void {
+  if (mutedState || !voiceEnabledState || token !== voicePlaybackToken) return;
+  try {
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    src.buffer = buf;
+    gain.gain.value = 0.92;
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    activeVoiceSource = src;
+    src.onended = () => {
+      if (activeVoiceSource === src) activeVoiceSource = null;
+    };
+    src.start(0);
+  } catch {
+    // Ignore
+  }
 }
 
 const PREFERRED_UK_FEMALE_VOICES = [
@@ -84,6 +228,8 @@ const PREFERRED_UK_FEMALE_VOICES = [
 const MALE_VOICE_HINTS = ['daniel', 'arthur', 'oliver', 'george', 'ryan', 'male', 'gbd', 'gbb'];
 
 let cachedUkLadyVoice: SpeechSynthesisVoice | null = null;
+// Module-level reference prevents Android Chrome & iOS Safari GC from dropping mid-speech utterances!
+let activeUtterance: SpeechSynthesisUtterance | null = null;
 
 function pickSoftLondonLadyVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
   const voices = synth.getVoices();
@@ -136,16 +282,106 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 }
 
 /**
- * Speaks a kid-friendly colour name in a warm, soft-spoken British English (London) female voice
- * using the browser's built-in 100% offline speechSynthesis API.
- * Must be called synchronously inside a user tap/click handler for Safari compatibility.
+ * Speaks a kid-friendly colour name in the exact same warm, soft-spoken British English (London)
+ * female voice across Android APK, Android Chrome, iOS Safari, iPadOS, and Desktop.
+ *
+ * Uses precached offline studio MP3 clips (/audio/colours/*.mp3) played via Web Audio API so the
+ * voice sounds identical on every device (including Android WebView where speechSynthesis doesn't exist),
+ * with automatic fallback to browser/native TTS for any unmapped phrases.
  */
 export function speakColourName(name: string): void {
   if (mutedState || !voiceEnabledState) return;
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (typeof window === 'undefined') return;
+
+  setIosPlaybackAudioSession();
+  stopActiveVoiceClip();
+  const myToken = voicePlaybackToken;
+
+  // 1. Primary path: Synchronous HTMLAudioElement playback of precached offline MP3 clips.
+  // Reusing a single <audio playsinline> element synchronously inside the user tap handler is
+  // the most reliable method across iOS Safari, Chrome on iOS (WKWebView), Android Chrome,
+  // Android APK WebView, and Desktop — and plays out loud even when iPhone's silent switch is ON.
+  const slug = COLOUR_AUDIO_SLUGS[name.trim().toLowerCase()];
+  if (slug) {
+    const audio = getSharedVoiceAudio();
+    if (audio) {
+      try {
+        audio.src = `/audio/colours/${slug}.mp3`;
+        audio.volume = 0.92;
+        audio.currentTime = 0;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          void playPromise.catch(() => {
+            if (myToken !== voicePlaybackToken) return;
+            // Fallback to Web Audio decoded buffer if <audio>.play() was blocked
+            const ctx = getAudioContext();
+            if (ctx) {
+              void loadVoiceBuffer(ctx, slug).then((buf) => {
+                if (buf) {
+                  playVoiceBufferNow(ctx, buf, myToken);
+                } else if (myToken === voicePlaybackToken) {
+                  speakColourFallback(name);
+                }
+              });
+            } else {
+              speakColourFallback(name);
+            }
+          });
+        }
+        return;
+      } catch {
+        // Fall through to Web Audio / TTS
+      }
+    }
+
+    const ctx = getAudioContext();
+    if (ctx) {
+      const cached = decodedVoiceBuffers.get(slug);
+      if (cached) {
+        playVoiceBufferNow(ctx, cached, myToken);
+        return;
+      }
+      void loadVoiceBuffer(ctx, slug).then((buf) => {
+        if (buf) {
+          playVoiceBufferNow(ctx, buf, myToken);
+        } else if (myToken === voicePlaybackToken) {
+          speakColourFallback(name);
+        }
+      });
+      return;
+    }
+  }
+
+  speakColourFallback(name);
+}
+
+function speakColourFallback(name: string): void {
+  if (mutedState || !voiceEnabledState || typeof window === 'undefined') return;
+
+  // Native Android WebView APK bridge (fallback for unmapped text)
+  const nativeBridge = (
+    window as unknown as { SnugPaintNative?: { speak?: (text: string) => void } }
+  ).SnugPaintNative;
+  if (nativeBridge?.speak) {
+    try {
+      nativeBridge.speak(name);
+      return;
+    } catch {
+      // Fall through to browser TTS
+    }
+  }
+
+  // Browser speechSynthesis fallback
+  if (!('speechSynthesis' in window)) return;
   try {
     const synth = window.speechSynthesis;
-    synth.cancel();
+    if (synth.paused) {
+      synth.resume();
+    }
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+    }
+
     const utter = new SpeechSynthesisUtterance(name);
     const voice = pickSoftLondonLadyVoice(synth);
     if (voice) {
@@ -154,10 +390,16 @@ export function speakColourName(name: string): void {
     } else {
       utter.lang = 'en-GB';
     }
-    // Natural, warm, soft-spoken cadence (gentle speed, human pitch, soft volume)
     utter.pitch = 1.02;
     utter.rate = 0.88;
-    utter.volume = 0.82;
+    utter.volume = 0.85;
+    utter.onend = () => {
+      if (activeUtterance === utter) activeUtterance = null;
+    };
+    utter.onerror = () => {
+      if (activeUtterance === utter) activeUtterance = null;
+    };
+    activeUtterance = utter;
     synth.speak(utter);
   } catch {
     // Ignore unsupported TTS environments
@@ -165,12 +407,41 @@ export function speakColourName(name: string): void {
 }
 
 /**
- * Unlocks Web Audio on macOS Safari & iOS Safari synchronously inside a real user gesture
- * by resuming AudioContext (handling both 'suspended' and iOS 'interrupted' states) and
- * playing a 1-sample silent buffer.
+ * Unlocks Web Audio & iOS AVAudioSession on macOS Safari, iOS Safari, and Chrome on iOS (WKWebView)
+ * synchronously inside a real user gesture (touchend / click / touchstart).
+ * - Sets navigator.audioSession.type = 'playback' (iOS 16.4+)
+ * - Primes a tiny silent WAV on an <audio> tag once so iOS switches from Ambient to Playback
+ *   (allows Web Audio sounds to play out loud even when the iPhone hardware silent switch is ON)
+ * - Resumes AudioContext (handling both 'suspended' and iOS 'interrupted' states) and plays a
+ *   1-sample silent buffer until AudioContext actually reaches 'running'.
  */
 function unlockAudioForSafari(): void {
   if (mutedState || typeof window === 'undefined') return;
+  setIosPlaybackAudioSession();
+
+  // Prime iOS playback channel via a 1-time silent <audio> play on first real gesture
+  if (!iosAudioSessionPrimed) {
+    try {
+      const primer = new Audio(SILENT_WAV_DATA_URI);
+      primer.setAttribute('playsinline', 'true');
+      primer.setAttribute('webkit-playsinline', 'true');
+      const p = primer.play();
+      if (p && typeof p.then === 'function') {
+        void p
+          .then(() => {
+            iosAudioSessionPrimed = true;
+          })
+          .catch(() => {
+            // Will retry on next gesture (e.g. touchend/click)
+          });
+      } else {
+        iosAudioSessionPrimed = true;
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   try {
     const AudioCtx =
       window.AudioContext ||
@@ -181,14 +452,11 @@ function unlockAudioForSafari(): void {
     }
     if (sharedAudioCtx.state !== 'running') {
       void sharedAudioCtx.resume();
-    }
-    if (!safariUnlocked) {
       const silentBuf = sharedAudioCtx.createBuffer(1, 1, 22050);
       const src = sharedAudioCtx.createBufferSource();
       src.buffer = silentBuf;
       src.connect(sharedAudioCtx.destination);
       src.start(0);
-      safariUnlocked = true;
     }
   } catch {
     // Ignore unlock failures
@@ -196,14 +464,32 @@ function unlockAudioForSafari(): void {
 }
 
 if (typeof window !== 'undefined') {
-  const gestureEvents: Array<keyof WindowEventMap> = ['touchstart', 'pointerdown', 'mousedown', 'keydown'];
+  // Include touchend & click — iOS Safari/WKWebView often unlocks AudioContext on touchend/click rather than touchstart/pointerdown!
+  const gestureEvents: Array<keyof WindowEventMap> = [
+    'touchstart',
+    'touchend',
+    'pointerdown',
+    'pointerup',
+    'click',
+    'keydown',
+  ];
   for (const evt of gestureEvents) {
     window.addEventListener(evt, unlockAudioForSafari, { capture: true, passive: true });
   }
+  // Recover from iOS 'interrupted' AudioContext state when returning from background/lock screen
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sharedAudioCtx && !mutedState) {
+      setIosPlaybackAudioSession();
+      if (sharedAudioCtx.state !== 'running') {
+        void sharedAudioCtx.resume();
+      }
+    }
+  });
 }
 
 function getAudioContext(): AudioContext | null {
   if (mutedState) return null;
+  setIosPlaybackAudioSession();
   try {
     const AudioCtx =
       window.AudioContext ||
@@ -214,6 +500,15 @@ function getAudioContext(): AudioContext | null {
     }
     if (sharedAudioCtx.state !== 'running') {
       void sharedAudioCtx.resume();
+      try {
+        const silentBuf = sharedAudioCtx.createBuffer(1, 1, 22050);
+        const src = sharedAudioCtx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(sharedAudioCtx.destination);
+        src.start(0);
+      } catch {
+        // Ignore
+      }
     }
     return sharedAudioCtx;
   } catch {

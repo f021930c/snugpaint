@@ -5,6 +5,8 @@ import { ensurePageCached, syncBookPages, syncBooks } from './storage/sync';
 import { HomeView } from './components/HomeView';
 import { ColouringWorkspace } from './components/ColouringWorkspace';
 import { LegalModal, type LegalTab } from './components/LegalModal';
+import { ParentGateModal } from './components/ParentGateModal';
+import { ParentsHubModal } from './components/ParentsHubModal';
 import {
   CookieConsentModal,
   hasParentCookieConsent,
@@ -60,6 +62,9 @@ export function App() {
     () => parseLegalRoute(window.location.pathname) ?? 'privacy',
   );
   const [showCookieConsent, setShowCookieConsent] = useState(() => !hasParentCookieConsent());
+  const [showParentGate, setShowParentGate] = useState(false);
+  const [showParentsHub, setShowParentsHub] = useState(false);
+  const parentUnlockedUntilRef = useRef<number>(0);
 
   const openBookById = useCallback(async (book: Book, targetPageId?: string | null) => {
     setActiveBook(book);
@@ -204,19 +209,19 @@ export function App() {
     if (activePage && activeBook) {
       updateSeoHead(
         `${activePage.title} — Free ${activeBook.title} Colouring Page | SnugPaint`,
-        `Colour ${activePage.title} online for free in SnugPaint! Clean, ad-free ${activeBook.title.toLowerCase()} colouring drawing for children aged 3 to 7 with finger touch and active stylus.`,
+        `Colour ${activePage.title} online for free in SnugPaint! Clean, ad-free ${activeBook.title.toLowerCase()} colouring drawing for ages 3 and up with finger touch and active stylus.`,
         `/category/${encodeURIComponent(activeBook.id)}/${encodeURIComponent(activePage.id)}`,
       );
     } else if (activeBook) {
       updateSeoHead(
         `${activeBook.title} Colouring Pages — Free Kids Colouring Book | SnugPaint`,
-        `Explore free, ad-free ${activeBook.title.toLowerCase()} colouring pages for kids aged 3 to 7 on SnugPaint. Works offline on tablets, phones, and Android.`,
+        `Explore free, ad-free ${activeBook.title.toLowerCase()} colouring pages for ages 3 and up on SnugPaint. Works offline on tablets, phones, and Android.`,
         `/category/${encodeURIComponent(activeBook.id)}`,
       );
     } else {
       updateSeoHead(
         'SnugPaint — Tap, Paint & Play! Free Kids Colouring Books',
-        'Tap, Paint & Play! SnugPaint is a 100% free, ad-free, offline-first colouring app for kids aged 3 to 7. Colour cute storybook drawings with finger touch or active stylus on web and Android.',
+        'Tap, Paint & Play! SnugPaint is a 100% free, ad-free, offline-first colouring app for ages 3 and up. Colour cute storybook drawings with finger touch or active stylus on web and Android.',
         '/',
       );
     }
@@ -340,6 +345,20 @@ export function App() {
     setProgressVersion((v) => v + 1);
   }, []);
 
+  const handleOpenParentsHub = useCallback(() => {
+    if (Date.now() < parentUnlockedUntilRef.current) {
+      setShowParentsHub(true);
+    } else {
+      setShowParentGate(true);
+    }
+  }, []);
+
+  const handleDrawingsChanged = useCallback(async () => {
+    const ids = await getSavedDrawingIds();
+    setSavedDrawingIds(ids);
+    setProgressVersion((v) => v + 1);
+  }, []);
+
   const handleAcceptCookieConsent = useCallback(() => {
     saveParentCookieConsent();
     setShowCookieConsent(false);
@@ -393,11 +412,34 @@ export function App() {
         onSelectSearchPage={handleSelectFromHomePage}
         onSelectSavedArt={handleSelectSavedArt}
         onManualSync={() => void runBookSync(true)}
-        onOpenLegal={() => {
-          setLegalInitialTab('privacy');
+        onOpenParentsHub={handleOpenParentsHub}
+        onOpenLegal={(tab = 'privacy') => {
+          setLegalInitialTab(tab);
           setShowLegal(true);
         }}
       />
+      {showParentGate && (
+        <ParentGateModal
+          onUnlocked={() => {
+            parentUnlockedUntilRef.current = Date.now() + 5 * 60 * 1000;
+            setShowParentGate(false);
+            setShowParentsHub(true);
+          }}
+          onClose={() => setShowParentGate(false)}
+        />
+      )}
+      {showParentsHub && (
+        <ParentsHubModal
+          savedCount={savedDrawingIds.size}
+          totalPagesCount={books.reduce((sum, b) => sum + (b.pageCount || 0), 0)}
+          onDrawingsChanged={() => void handleDrawingsChanged()}
+          onOpenLegalTab={(tab) => {
+            setLegalInitialTab(tab);
+            setShowLegal(true);
+          }}
+          onClose={() => setShowParentsHub(false)}
+        />
+      )}
       {showCookieConsent && (
         <CookieConsentModal
           onAccept={handleAcceptCookieConsent}

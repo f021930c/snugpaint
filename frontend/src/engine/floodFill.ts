@@ -129,3 +129,82 @@ export function scanlineFloodFill(
 
   return true;
 }
+
+/**
+ * Computes a binary region mask (1 = inside the enclosed line-art region containing startX, startY)
+ * with 1px anti-alias dilation under black outlines so "Stay Inside the Lines" strokes never leave white halos.
+ */
+export function computeRegionMask(
+  lineArtMask: Uint8Array,
+  width: number,
+  height: number,
+  startX: number,
+  startY: number,
+): Uint8Array | null {
+  const sx = Math.floor(startX);
+  const sy = Math.floor(startY);
+  if (sx < 0 || sy < 0 || sx >= width || sy >= height) return null;
+
+  const startIdx = sy * width + sx;
+  if (lineArtMask[startIdx] === 1) return null;
+
+  const region = new Uint8Array(width * height);
+  const stack: number[] = [sx, sy];
+
+  while (stack.length > 0) {
+    const y = stack.pop()!;
+    let x = stack.pop()!;
+    const rowOffset = y * width;
+
+    while (x >= 0 && !region[rowOffset + x] && !lineArtMask[rowOffset + x]) {
+      x--;
+    }
+    x++;
+
+    let spanAbove = false;
+    let spanBelow = false;
+
+    while (x < width && !region[rowOffset + x] && !lineArtMask[rowOffset + x]) {
+      const idx = rowOffset + x;
+      region[idx] = 1;
+
+      if (y > 0) {
+        const up = idx - width;
+        const upOpen = !region[up] && !lineArtMask[up];
+        if (!spanAbove && upOpen) {
+          stack.push(x, y - 1);
+          spanAbove = true;
+        } else if (spanAbove && !upOpen) {
+          spanAbove = false;
+        }
+      }
+
+      if (y < height - 1) {
+        const down = idx + width;
+        const downOpen = !region[down] && !lineArtMask[down];
+        if (!spanBelow && downOpen) {
+          stack.push(x, y + 1);
+          spanBelow = true;
+        } else if (spanBelow && !downOpen) {
+          spanBelow = false;
+        }
+      }
+      x++;
+    }
+  }
+
+  // 1px dilation under anti-aliased outlines so edges are seamless
+  const dilated = new Uint8Array(region);
+  for (let y = 1; y < height - 1; y++) {
+    const row = y * width;
+    for (let x = 1; x < width - 1; x++) {
+      const idx = row + x;
+      if (region[idx]) continue;
+      if (region[idx - 1] || region[idx + 1] || region[idx - width] || region[idx + width]) {
+        dilated[idx] = 1;
+      }
+    }
+  }
+
+  return dilated;
+}

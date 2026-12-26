@@ -41,15 +41,15 @@ def build_page_seo(page_title: str, cat_title: str) -> dict[str, str]:
         "seoTitle": f"{page_title} — Free {cat_title} Colouring Page for Kids | SnugPaint",
         "seoDescription": (
             f"Colour {page_title} online for free or print at home! Clean, ad-free {cat_lower} "
-            f"colouring page designed for children aged 3 to 7 on SnugPaint with finger touch, "
+            f"colouring page designed for ages 3 and up on SnugPaint with finger touch, "
             "active stylus, and offline play."
         ),
         "seoKeywords": (
             f"{title_lower} colouring page, {title_lower} coloring sheet, "
-            f"free {cat_lower} colouring pages, kids colouring ages 3-7, "
+            f"free {cat_lower} colouring pages, colouring ages 3+, "
             "printable colouring page, ad-free colouring app, SnugPaint"
         ),
-        "seoAlt": f"{page_title} — free printable {cat_lower} colouring page for children aged 3 to 7",
+        "seoAlt": f"{page_title} — free printable {cat_lower} colouring page for ages 3 and up",
     }
 
 
@@ -58,7 +58,7 @@ def build_category_seo(cat_title: str, page_count: int) -> dict[str, str]:
     return {
         "seoTitle": f"{cat_title} Colouring Pages ({page_count} Free Drawings) | SnugPaint",
         "seoDescription": (
-            f"Explore {page_count} free, ad-free {cat_lower} colouring pages for kids aged 3 to 7 on SnugPaint. "
+            f"Explore {page_count} free, ad-free {cat_lower} colouring pages for ages 3 and up on SnugPaint. "
             "Works offline on phones, tablets, and Android with finger touch, active stylus, and instant printing."
         ),
     }
@@ -131,7 +131,7 @@ def clean_and_import() -> tuple[int, int]:
                 "id": page_id,
                 "bookId": cat_id,
                 "title": page_title,
-                "ageBand": "3-7",
+                "ageBand": "3+",
                 "version": 1,
                 "withdrawn": False,
                 "createdAt": now,

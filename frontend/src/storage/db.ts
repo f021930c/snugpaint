@@ -155,3 +155,15 @@ export async function getSavedDrawingsMeta(): Promise<Array<{ pageId: string; up
     .map((d) => ({ pageId: d.pageId, updatedAt: d.updatedAt || 0 }))
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
+
+export async function getAllDrawings(): Promise<
+  Array<{ pageId: string; blob: Blob; previewBlob?: Blob; updatedAt: number }>
+> {
+  const db = await getDB();
+  return db.getAll('drawings');
+}
+
+export async function clearAllDrawings(): Promise<void> {
+  const db = await getDB();
+  await db.clear('drawings');
+}

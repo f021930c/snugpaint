@@ -52,14 +52,14 @@
 - [x] **Mute / Sound On Toggle:** Friendly tactile Speaker button (`SoundToggleButton` in `PopupChrome.tsx`, persisted in `localStorage`) in the top corner of Home and Workspace for quiet places.
 
 ### Frustration-Free Colouring for Little Hands
-- [ ] **"Stay Inside the Lines" Mode (Ages 3–5):** Auto-clips crayon/brush strokes to the enclosed region where the finger/stylus started.
+- [x] **"Stay Inside the Lines" Mode (Ages 3–5):** Teal 3D toggle button (`stay-inside-lines-btn`) right inside the tools bar (1×9 zero-scroll row on portrait mobile, 2×5 zero-scroll grid on landscape mobile, 1×9 column on desktop); uses `computeRegionMask()` + GPU canvas clipping (`destination-in`) so Pencil, Marker, Brush, Rainbow, and Glitter strokes stay neatly inside the touched region without crossing black outlines.
 - [ ] **Age Mode Switch (`Little Kids 3–4` vs `Big Kids 5–7`):** Simplified big-button toolbar + 12 bright colours + Stay Inside the Lines for 3–4; full toolset + Rainbow Picker + Zoom for 5–7.
 - [ ] **Big "Continue Painting" Card:** One-tap resume card on Home for the last unfinished drawing (zero reading required).
 - [x] **Spoken Colour Names (Offline `speechSynthesis`) & High-Contrast Focus:** Friendly offline voice speaks colour names (*"Cherry Red"*, *"Sunny Yellow"*, *"Sky Blue"*) on swatch tap (`speakColourName()`), paired with `VoiceToggleButton` and global `:focus-visible` high-contrast rings; added Safari / iOS Safari Web Audio gesture unlock (`unlockAudioForSafari()`).
 
 ### Parent Peace of Mind & Play Store Polish
-- [ ] **Simple Parent Gate:** Press-and-hold (2s) or easy sum (`3 + 4 = ?`) protecting Settings, Clear All Data, Legal links, and Backup/Restore.
-- [ ] **One-Tap Drawing Backup & Restore:** Export/import all locally saved IndexedDB drawings (`.snugpaint` / ZIP) so nothing is lost when switching devices.
+- [x] **Simple Parent Gate (`ParentGateModal.tsx`):** Random math sum (`"What is a + b?"` with 3 big 3D answer buttons) + 2-second Press & Hold pill protecting the Parents Hub (5-minute session grace window), while keeping footer Privacy/Terms links directly accessible.
+- [x] **One-Tap Drawing Backup & Restore (`storage/backup.ts`, `ParentsHubModal.tsx`):** 100% offline single-file `.snugpaint` export & safe-merge restore (preserves newer drawings) + storage summary + double-confirmed Clear All Saved Art inside the Sky Blue 3D Parents Hub.
 - [ ] **Print Blank or Coloured A4 Option:** Choose between printing the child's coloured artwork or the clean blank line-art page for physical crayons.
 
 ### Reliability, Content & Protection

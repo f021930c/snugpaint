@@ -19,6 +19,8 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -33,6 +35,8 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Ultra-lightweight, crash-proof native Android wrapper for SnugPaint.
@@ -45,6 +49,8 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "colouring.faleiro.uk";
     private WebView webView;
     private WebView activePrintWebView;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -82,6 +88,7 @@ public class MainActivity extends Activity {
         settings.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
 
         webView.addJavascriptInterface(new SnugPaintBridge(), "SnugPaintNative");
+        initNativeTts();
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -110,7 +117,65 @@ public class MainActivity extends Activity {
         webView.loadUrl(targetUrl);
     }
 
+    private void initNativeTts() {
+        try {
+            tts = new TextToSpeech(this, status -> {
+                if (status == TextToSpeech.SUCCESS && tts != null) {
+                    tts.setLanguage(Locale.UK);
+                    tts.setPitch(1.04f);
+                    tts.setSpeechRate(0.88f);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        try {
+                            Set<Voice> voices = tts.getVoices();
+                            if (voices != null) {
+                                Voice best = null;
+                                for (Voice v : voices) {
+                                    if (v.getLocale() != null && Locale.UK.equals(v.getLocale()) && !v.isNetworkConnectionRequired()) {
+                                        String n = v.getName().toLowerCase(Locale.ROOT);
+                                        if (n.contains("gba") || n.contains("gbc") || n.contains("female") || n.contains("f00")) {
+                                            best = v;
+                                            break;
+                                        }
+                                        if (best == null) best = v;
+                                    }
+                                }
+                                if (best != null) {
+                                    tts.setVoice(best);
+                                }
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    ttsReady = true;
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
     private class SnugPaintBridge {
+        @JavascriptInterface
+        public void speak(String text) {
+            if (text == null || text.trim().isEmpty()) return;
+            runOnUiThread(() -> {
+                if (tts != null && ttsReady) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "snugpaint-colour");
+                    } else {
+                        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            runOnUiThread(() -> {
+                if (tts != null) {
+                    tts.stop();
+                }
+            });
+        }
         @JavascriptInterface
         public void saveImage(String base64Png, String rawFilename) {
             if (base64Png == null || base64Png.isEmpty()) return;
@@ -285,6 +350,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         activePrintWebView = null;
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+            tts = null;
+            ttsReady = false;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;

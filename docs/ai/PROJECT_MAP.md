@@ -40,6 +40,7 @@
 │   ├── vite.config.ts                  # Vite + Tailwind v4 + Workbox PWA (next-launch SW updates)
 │   ├── playwright.config.ts            # Cross-resolution Playwright test config
 │   ├── public/
+│   │   ├── audio/colours/*.mp3         # 17 precached offline UK London female (en-GB-SoniaNeural) colour voice clips (~248 KB total)
 │   │   ├── fonts/fredoka.woff2         # Self-hosted Fredoka rounded variable font (30 KB, 100% offline)
 │   │   ├── fonts/boogaloo.woff2        # Self-hosted Boogaloo display font for Refresh pill (10 KB, 100% offline)
 │   │   ├── logo-wordmark.png           # Tightly-cropped transparent SnugPaint website header wordmark
@@ -59,6 +60,7 @@
 │   │   ├── types.ts                    # Shared TypeScript interfaces
 │   │   ├── storage/
 │   │   │   ├── cacheBust.ts            # Auto-clears browser caches on version/redesign updates (preserves kids' drawings)
+│   │   │   ├── backup.ts               # 100% offline .snugpaint single-file backup & safe-merge restore
 │   │   │   ├── db.ts                   # Atomic IndexedDB wrapper (books, pages, assets, drawings)
 │   │   │   └── sync.ts                 # SHA-256 verified incremental catalog sync
 │   │   ├── engine/
@@ -79,6 +81,8 @@
 │   │       ├── SnugPaintLoader.tsx     # Speed-optimized spinning swirl + rainbow wave Loading... + 60fps canvas sparkles
 │   │       ├── RainbowColourPicker.tsx # Touch/stylus-friendly 2D HSV rainbow custom colour picker modal
 │   │       ├── CookieConsentModal.tsx  # Animated parent-only Cookie & Offline Storage consent popup
+│   │       ├── ParentGateModal.tsx     # Kid-proof Parent Gate (random addition sum + 2s press-and-hold)
+│   │       ├── ParentsHubModal.tsx     # Sky Blue 3D Parents Hub (1-tap .snugpaint Backup/Restore, storage summary, Clear All Art)
 │   │       └── LegalModal.tsx          # Production Privacy/Kids Safety, Terms/Liability, Cookies & Data Disclosure
 │   └── e2e/
 │       └── app.spec.ts                 # Playwright cross-resolution, stylus, legal & offline tests

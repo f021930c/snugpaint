@@ -33,7 +33,7 @@ export default defineConfig({
         id: '/',
         name: 'SnugPaint — Tap, Paint & Play!',
         short_name: 'SnugPaint',
-        description: 'Tap, Paint & Play! 100% free, ad-free, offline-first colouring app for children aged 3–7.',
+        description: 'Tap, Paint & Play! 100% free, ad-free, offline-first colouring app for ages 3 and up.',
         categories: ['kids', 'education', 'entertainment'],
         theme_color: '#FFF8F0',
         background_color: '#FFF8F0',
@@ -71,7 +71,7 @@ export default defineConfig({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
           /^\/api\//,

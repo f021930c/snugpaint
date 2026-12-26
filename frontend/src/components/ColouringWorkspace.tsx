@@ -195,6 +195,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
   const [sizeIdx, setSizeIdx] = useState<number>(1);
   const [stickerId, setStickerId] = useState<StickerId>('star');
   const [showStickerPicker, setShowStickerPicker] = useState(false);
+  const [stayInsideLines, setStayInsideLines] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [voiceOn, setVoiceOn] = useState<boolean>(() => isVoiceEnabled());
   const [voicePressed, setVoicePressed] = useState(false);
@@ -353,6 +354,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
       engine.setColor(color);
       engine.setBrushRadius(BRUSH_SIZES[sizeIdx].radius);
       engine.setSticker(stickerId);
+      engine.setStayInsideLines(stayInsideLines);
       engineRef.current = engine;
       if (!drawingSoundRef.current) {
         drawingSoundRef.current = new DrawingSoundController();
@@ -401,6 +403,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
   useEffect(() => {
     engineRef.current?.setSticker(stickerId);
   }, [stickerId]);
+  useEffect(() => {
+    engineRef.current?.setStayInsideLines(stayInsideLines);
+  }, [stayInsideLines]);
 
   const clientToArtwork = (clientX: number, clientY: number) => {
     const canvas = colorCanvasRef.current;
@@ -611,6 +616,8 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
     if (nativeBridge?.saveImage) {
       const dataUrl = await blobToDataUrl(blob);
       nativeBridge.saveImage(dataUrl, filename);
+      await persistProgress();
+      setShowCelebration(true);
       return;
     }
 
@@ -618,8 +625,10 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     await persistProgress();
     setShowCelebration(true);
   };
@@ -837,9 +846,9 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
 
       {/* Responsive Workspace Body: portrait = stacked bottom dock, landscape/desktop = left/right rails */}
       <div className="flex-1 min-h-0 flex flex-col landscape:flex-row lg:flex-row">
-        {/* Tools Rail (1x8 row in portrait, 2x4 grid in mobile-landscape so all 8 fit above 390px height, 1x8 column on desktop) */}
-        <aside className="order-2 landscape:order-1 lg:order-1 shrink-0 bg-white border-t landscape:border-t-0 landscape:border-r lg:border-t-0 lg:border-r border-[#DCEBFA] px-1 sm:px-2 py-1.5 sm:py-2.5 flex flex-row landscape:flex-col lg:flex-col items-center justify-center z-10">
-          <div className="flex flex-row landscape:grid landscape:grid-cols-2 lg:flex lg:flex-col items-center justify-center gap-1 sm:gap-2">
+        {/* Tools Rail (1x9 row in portrait, 2x5 grid in mobile-landscape, 1x9 column on desktop — zero scrollbars!) */}
+        <aside className="order-2 landscape:order-1 lg:order-1 shrink-0 bg-white border-t landscape:border-t-0 landscape:border-r lg:border-t-0 lg:border-r border-[#DCEBFA] px-1 sm:px-2 py-1.5 sm:py-2 flex flex-row landscape:flex-col lg:flex-col items-center justify-center z-10">
+          <div className="flex flex-row landscape:grid landscape:grid-cols-2 lg:flex lg:flex-col items-center justify-center gap-1 sm:gap-1.5 lg:gap-2">
             {TOOLS.map(({ id, label }) => {
               const active = tool === id;
               const meta = TOOL_VISUAL_META[id];
@@ -867,7 +876,7 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
                     }}
                     aria-label={label}
                     data-testid={`tool-${id}`}
-                    className={`snug-tool-btn ${meta.cls} h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-[13px] sm:rounded-[16px] ${
+                    className={`snug-tool-btn ${meta.cls} h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 shrink-0 rounded-[12px] sm:rounded-[15px] ${
                       active ? 'is-active' : ''
                     } ${animTool === id ? 'anim-click' : ''}`}
                   >
@@ -879,6 +888,39 @@ export function ColouringWorkspace({ page, onBack, onProgressSaved, onProgressDe
                 </div>
               );
             })}
+
+            {/* Stay Inside the Lines Toggle (9th slot right alongside the drawing tools!) */}
+            <div className="snug-tool-wrap snug-tool-lines">
+              <button
+                type="button"
+                onClick={(e) => {
+                  const next = !stayInsideLines;
+                  setStayInsideLines(next);
+                  playCuteClickSound();
+                  spawnToolParticles(e.currentTarget, 'rainbow', color);
+                  if (next) {
+                    speakColourName('Stay inside the lines');
+                  }
+                }}
+                aria-label={stayInsideLines ? 'Stay inside the lines: On' : 'Stay inside the lines: Off'}
+                aria-pressed={stayInsideLines}
+                data-testid="stay-inside-lines-btn"
+                className={`snug-tool-btn snug-tool-lines h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 shrink-0 rounded-[12px] sm:rounded-[15px] ${
+                  stayInsideLines ? 'is-active' : ''
+                }`}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4" strokeDasharray={stayInsideLines ? 'none' : '3 2.5'} />
+                  <path d="M8 14.5 Q10.5 9.5 13 13 T16.5 10.5" strokeWidth="2.4" />
+                  {stayInsideLines && (
+                    <circle cx="18.5" cy="5.5" r="3.5" fill="#FACC15" stroke="#FFFFFF" strokeWidth="1.4" />
+                  )}
+                </svg>
+              </button>
+              <span className="snug-tool-tip hidden landscape:block lg:block" aria-hidden="true">
+                {stayInsideLines ? 'Stay in Lines: On' : 'Stay in Lines: Off'}
+              </span>
+            </div>
           </div>
         </aside>
 

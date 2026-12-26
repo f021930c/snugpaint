@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CloudOff,
-  ShieldCheck,
-  Smartphone,
   Sparkles,
 } from 'lucide-react';
 import type { Book, PageItem, SavedArtItem, SyncState } from '../types';
@@ -30,7 +28,8 @@ interface HomeViewProps {
   onSelectSearchPage: (page: PageItem) => void;
   onSelectSavedArt: (item: SavedArtItem) => void;
   onManualSync: () => void;
-  onOpenLegal: () => void;
+  onOpenParentsHub: () => void;
+  onOpenLegal: (tab?: 'privacy' | 'terms' | 'data') => void;
 }
 
 function useColouredPreview(pageId: string, hasProgress: boolean, version: number): string | null {
@@ -433,12 +432,21 @@ export function HomeView({
   onSelectSearchPage,
   onSelectSavedArt,
   onManualSync,
+  onOpenParentsHub,
   onOpenLegal,
 }: HomeViewProps) {
   const [query, setQuery] = useState('');
   const [remoteSearchPages, setRemoteSearchPages] = useState<PageItem[]>([]);
   const [spinning, setSpinning] = useState(false);
   const [pressed, setPressed] = useState(false);
+  const [footerToast, setFooterToast] = useState('');
+  const footerToastTimerRef = useRef<number | null>(null);
+
+  const showFooterToast = useCallback((msg: string) => {
+    setFooterToast(msg);
+    if (footerToastTimerRef.current) window.clearTimeout(footerToastTimerRef.current);
+    footerToastTimerRef.current = window.setTimeout(() => setFooterToast(''), 2800);
+  }, []);
 
   useEffect(() => {
     const q = query.trim();
@@ -784,29 +792,236 @@ export function HomeView({
         )}
       </main>
 
-      <footer className="mt-auto border-t border-orange-200/70 bg-white/70 px-4 py-3 text-center text-xs text-slate-500">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center sm:justify-between gap-3">
-          <span>SnugPaint · 100% Free &amp; Ad-Free · Add to Home Screen for offline play</span>
-          <div className="flex items-center gap-4">
-            <a
-              href="/download/snugpaint.apk"
-              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              Android App
-            </a>
-            <button
-              type="button"
-              onClick={onOpenLegal}
-              data-testid="open-legal-btn"
-              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-orange-600 underline underline-offset-2"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Privacy, Terms &amp; Data Info
-            </button>
+      <div className="mt-auto mx-auto w-full max-w-6xl px-4 pb-5 pt-2 sm:px-6">
+        <footer className="snug-site-footer px-5 sm:px-7 pt-6 pb-4 flex flex-col gap-5" aria-label="SnugPaint Footer">
+          {/* Top 4-colour SnugPaint rainbow stripe */}
+          <div className="absolute top-0 left-0 right-0 flex h-[6px]" aria-hidden="true">
+            <span className="flex-1 bg-[#F97316]" />
+            <span className="flex-1 bg-[#FACC15]" />
+            <span className="flex-1 bg-[#16A34A]" />
+            <span className="flex-1 bg-[#2563EB]" />
           </div>
-        </div>
-      </footer>
+
+          <div className="grid grid-cols-1 md:grid-cols-[1.55fr_0.85fr_1fr] gap-6 items-start">
+            {/* Brand & Kid-Safe Trust Seals */}
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center">
+                <img
+                  src="/logo-wordmark.png"
+                  alt="SnugPaint — Tap, Paint & Play!"
+                  className="h-10 sm:h-11 w-auto object-contain"
+                  draggable={false}
+                />
+              </div>
+
+              <p className="max-w-[360px] text-[13.5px] font-semibold leading-snug text-slate-700">
+                A calm, joyful colouring book made for little artists — 100% free, ad-free, and ready to play offline anytime.
+              </p>
+
+              <div className="flex flex-wrap gap-1.5 pt-0.5" aria-label="Kid-safe and parent trust seals">
+                <span
+                  className="snug-seal-badge"
+                  style={{ ['--seal-bg' as string]: '#F0FDF4', ['--seal-fg' as string]: '#15803D', ['--seal-lip' as string]: '#86EFAC' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  100% Free &amp; Ad-Free
+                </span>
+                <span
+                  className="snug-seal-badge"
+                  style={{ ['--seal-bg' as string]: '#EFF6FF', ['--seal-fg' as string]: '#1D4ED8', ['--seal-lip' as string]: '#93C5FD' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="18" height="11" x="3" y="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  Kid-Safe · No Tracking
+                </span>
+                <span
+                  className="snug-seal-badge"
+                  style={{ ['--seal-bg' as string]: '#FFF7ED', ['--seal-fg' as string]: '#C2410C', ['--seal-lip' as string]: '#FDBA74' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
+                  </svg>
+                  Works Offline
+                </span>
+                <span
+                  className="snug-seal-badge"
+                  style={{ ['--seal-bg' as string]: '#FEFCE8', ['--seal-fg' as string]: '#A16207', ['--seal-lip' as string]: '#FDE047' }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17l-5.8 3 1.1-6.5L2.5 8.9l6.6-.9z" />
+                  </svg>
+                  Ages 3+
+                </span>
+              </div>
+            </div>
+
+            {/* Explore & Parents/Legal side-by-side on mobile, 2 columns on desktop */}
+            <div className="grid grid-cols-2 md:contents gap-6">
+              <nav className="flex flex-col gap-2" aria-label="Explore">
+                <h3 className="snug-footer-heading">Explore</h3>
+                <ul className="flex flex-col gap-1.5 list-none m-0 p-0">
+                  <li>
+                    <button
+                      type="button"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        setQuery('');
+                        if (activeBook) onSelectBook(null);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        showFooterToast('Showing all colouring categories!');
+                      }}
+                    >
+                      Colouring Pages
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        setQuery('');
+                        if (activeBook) onSelectBook(null);
+                        if (savedArtItems.length > 0) {
+                          window.setTimeout(() => {
+                            document.querySelector('[data-testid="my-art-shelf"]')?.scrollIntoView({
+                              behavior: 'smooth',
+                              block: 'start',
+                            });
+                          }, 80);
+                          showFooterToast('Opening your My Art gallery!');
+                        } else {
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                          showFooterToast('Paint any picture to start your My Art gallery!');
+                        }
+                      }}
+                    >
+                      My Art Gallery
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        showFooterToast('Tip: Tap browser menu → Add to Home Screen for offline play!');
+                      }}
+                    >
+                      Offline Play Guide
+                    </button>
+                  </li>
+                  <li>
+                    <a
+                      href="/download/snugpaint.apk"
+                      download="SnugPaint.apk"
+                      onClick={() => {
+                        playCuteClickSound();
+                        showFooterToast('Downloading SnugPaint Android App!');
+                      }}
+                      className="snug-android-pill"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="6" y="3" width="12" height="18" rx="2" />
+                        <path d="M12 17h.01" />
+                      </svg>
+                      Android App
+                    </a>
+                  </li>
+                </ul>
+              </nav>
+
+              <nav className="flex flex-col gap-2" aria-label="Parents and Legal">
+                <h3 className="snug-footer-heading">Parents &amp; Legal</h3>
+                <ul className="flex flex-col gap-1.5 list-none m-0 p-0">
+                  <li>
+                    <button
+                      type="button"
+                      data-testid="open-parents-hub-btn"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        onOpenParentsHub();
+                      }}
+                    >
+                      Parents Corner
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      data-testid="open-legal-btn"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        onOpenLegal('privacy');
+                      }}
+                    >
+                      Privacy Policy
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        onOpenLegal('terms');
+                      }}
+                    >
+                      Terms of Use
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        onOpenLegal('data');
+                      }}
+                    >
+                      Data &amp; Cookie Info
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="snug-footer-link"
+                      onClick={() => {
+                        playCuteClickSound();
+                        onOpenLegal('privacy');
+                      }}
+                    >
+                      COPPA Kid-Safe Notice
+                    </button>
+                  </li>
+                </ul>
+              </nav>
+            </div>
+          </div>
+
+          {/* Bottom Copyright & Live Toast Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-white/90 text-[12.5px] font-semibold text-slate-600">
+            <span>&copy; 2026 SnugPaint &middot; All artwork stays safely on your device.</span>
+            {footerToast && (
+              <span
+                role="status"
+                aria-live="polite"
+                className="animate-snug-pop inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#1D4ED8] shadow-xs"
+              >
+                {footerToast}
+              </span>
+            )}
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

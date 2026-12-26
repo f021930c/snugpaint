@@ -77,7 +77,7 @@ export function CelebrationBurst({
       onClick={onClose}
     >
       {/* Falling colourful confetti */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden" aria-hidden="true">
         {confetti.map((c) => (
           <span
             key={c.id}
@@ -93,19 +93,19 @@ export function CelebrationBurst({
         ))}
       </div>
 
-      {/* Big floating interactive stars kids can pop with their finger! */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Big floating interactive stars kids can pop instantly with their finger! */}
+      <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
         {stars.map((s) =>
           s.popped ? null : (
             <button
               key={s.id}
               type="button"
-              onClick={(e) => {
+              onPointerDown={(e) => {
                 e.stopPropagation();
                 popStar(s.id);
               }}
               aria-label="Pop floating star"
-              className="snug-float-star pointer-events-auto cursor-pointer border-0 bg-transparent p-1 active:scale-125"
+              className="snug-float-star pointer-events-auto cursor-pointer border-0 bg-transparent p-1 touch-manipulation active:scale-125"
               style={{
                 left: `${s.leftPct}%`,
                 width: `${s.size}px`,
@@ -134,7 +134,7 @@ export function CelebrationBurst({
       {/* Center Celebration Card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-snug-pop relative z-10 w-full max-w-[340px] overflow-hidden rounded-[28px] border-4 border-white bg-white text-center shadow-[0_20px_44px_rgba(30,41,59,0.24)]"
+        className="animate-snug-pop relative z-20 w-full max-w-[340px] overflow-hidden rounded-[28px] border-4 border-white bg-white text-center shadow-[0_20px_44px_rgba(30,41,59,0.24)]"
       >
         <div
           className="relative flex flex-col items-center gap-2.5 px-6 pt-6 pb-5 text-white"

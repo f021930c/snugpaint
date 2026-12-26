@@ -561,6 +561,7 @@
 .snug-tool-sparkle { --tool-color: #0284C7; --tool-bg: #0EA5E9; --tool-lip: #0369A1; --tool-tint: #F0F9FF; }
 .snug-tool-glitter { --tool-color: #DB2777; --tool-bg: #EC4899; --tool-lip: #BE185D; --tool-tint: #FDF2F8; }
 .snug-tool-sticker { --tool-color: #9333EA; --tool-bg: #A855F7; --tool-lip: #7E22CE; --tool-tint: #FAF5FF; }
+.snug-tool-lines   { --tool-color: #0D9488; --tool-bg: #14B8A6; --tool-lip: #0F766E; --tool-tint: #F0FDFA; }
 .snug-tool-eraser  { --tool-color: #E11D48; --tool-bg: #F43F5E; --tool-lip: #BE123C; --tool-tint: #FFF1F2; }
 
 .snug-tool-btn {
@@ -1348,6 +1349,104 @@
 .snug-cvoice-wrap:hover .snug-hover-star {
   opacity: 1;
   transform: scale(1) rotate(14deg);
+}
+
+/* Sky Blue 3D Website Footer Band */
+.snug-site-footer {
+  position: relative;
+  background: #EAF6FF;
+  border: 3px solid #FFFFFF;
+  border-radius: 28px;
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.10), 0 4px 0 #DCEBFA;
+  overflow: hidden;
+}
+
+.snug-footer-brand {
+  font-family: 'Boogaloo', 'Fredoka', sans-serif;
+  font-size: 28px;
+  font-weight: 400;
+  color: #1E293B;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.snug-footer-heading {
+  font-family: 'Boogaloo', 'Fredoka', sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  color: #1E3A8A;
+  letter-spacing: 0.02em;
+}
+
+.snug-seal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: var(--seal-bg, #FFFFFF);
+  color: var(--seal-fg, #1E293B);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 0 var(--seal-lip, #CBD5E1);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: default;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.snug-seal-badge:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.snug-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  font-family: inherit;
+  padding: 1px 0;
+  transition: color 0.15s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.snug-footer-link:hover {
+  color: #2563EB;
+  transform: translateX(3px);
+}
+
+.snug-android-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  background: #16A34A;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 0 #15803D;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  width: fit-content;
+  margin-top: 2px;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
+}
+
+.snug-android-pill:hover {
+  background: #22C55E;
+  transform: translateY(-2px) scale(1.04);
+}
+
+.snug-android-pill:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 1px 0 #15803D;
 }
 
 /* High-contrast accessible keyboard / switch focus rings */

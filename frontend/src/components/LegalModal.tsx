@@ -115,7 +115,7 @@ export function LegalModal({ onClose, initialTab = 'privacy' }: LegalModalProps)
                 Privacy Policy &amp; Children&rsquo;s Privacy Notice
               </h3>
               <p className="text-xs text-slate-500">
-                Applies to the <strong>SnugPaint</strong> web application (<strong>https://colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>) (&ldquo;the App&rdquo;). Designed for children aged 3–7 under parental or legal guardian supervision.
+                Applies to the <strong>SnugPaint</strong> web application (<strong>https://colouring.faleiro.uk</strong>) and the <strong>SnugPaint</strong> Android application (<code>uk.faleiro.snugpaint</code>) (&ldquo;the App&rdquo;). Designed for ages 3 and up, including children under parental or legal guardian supervision.
               </p>
               <ul className="list-disc pl-5 space-y-2.5">
                 <li>
